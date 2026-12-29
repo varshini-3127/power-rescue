@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Power Rescue</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game-shell">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="Power Rescue game canvas"></canvas>
+
+      <!-- Minimal top-right quick utility bar during play -->
+      <div id="quick-controls" class="quick-controls hidden">
+        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btn-restart-quick" class="icon-btn" type="button" title="Restart Sector (R)" aria-label="Restart Sector">↻</button>
+        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+      </div>
+
+      <!-- Title / Main Menu Overlay -->
+      <div id="screen-menu" class="overlay visible">
+        <div class="panel menu-panel">
+          <div class="badge">CITY BLACKOUT PROTOCOL</div>
+          <h1 class="game-title">
+            <span class="title-power">POWER</span>
+            <span class="title-rescue">RESCUE</span>
+          </h1>
+          <p class="subtitle">Restore the grid. Evacuate the trapped. Outrun the surge.</p>
+
+          <div class="menu-actions">
+            <button id="btn-play" class="btn btn-primary" type="button">PLAY</button>
+            <button id="btn-sectors" class="btn btn-secondary" type="button">SECTORS</button>
+          </div>
+
+          <div class="controls-strip">
+            <div class="ctrl-item"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</div>
+            <div class="ctrl-item"><kbd>W</kbd> / <kbd>Space</kbd> Jump</div>
+            <div class="ctrl-item"><kbd>Shift</kbd> / <kbd>X</kbd> Arc Dash</div>
+            <div class="ctrl-item"><kbd>P</kbd> Pause · <kbd>R</kbd> Retry · <kbd>M</kbd> Mute</div>
+          </div>
+
+          <div class="high-score-line">BEST SCORE: <span id="menu-best-score">0</span></div>
+        </div>
+      </div>
+
+      <!-- Sector Select Overlay -->
+      <div id="screen-sectors" class="overlay">
+        <div class="panel sectors-panel">
+          <h2 class="panel-title">SELECT SECTOR</h2>
+          <div id="sector-grid" class="sector-grid"></div>
+          <button id="btn-sectors-back" class="btn btn-secondary" type="button">BACK</button>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="screen-pause" class="overlay">
+        <div class="panel compact-panel">
+          <h2 class="panel-title">PAUSED</h2>
+          <p class="panel-sub" id="pause-sector-label">SECTOR 1</p>
+          <div class="stack-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART SECTOR</button>
+            <button id="btn-pause-sectors" class="btn btn-secondary" type="button">SECTOR SELECT</button>
+            <button id="btn-pause-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sector Complete Overlay -->
+      <div id="screen-complete" class="overlay">
+        <div class="panel compact-panel">
+          <div class="badge badge-success">GRID ONLINE</div>
+          <h2 class="panel-title" id="complete-title">SECTOR CLEARED</h2>
+          <div id="complete-stats" class="stats-grid"></div>
+          <div class="stack-actions">
+            <button id="btn-next-sector" class="btn btn-primary" type="button">NEXT SECTOR</button>
+            <button id="btn-complete-restart" class="btn btn-secondary" type="button">REPLAY</button>
+            <button id="btn-complete-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="screen-gameover" class="overlay">
+        <div class="panel compact-panel">
+          <div class="badge badge-danger">POWER CRITICAL</div>
+          <h2 class="panel-title">UNIT OFFLINE</h2>
+          <p class="panel-sub" id="gameover-reason">Overloaded by electrical hazard.</p>
+          <div id="gameover-stats" class="stats-grid"></div>
+          <div class="stack-actions">
+            <button id="btn-retry" class="btn btn-primary" type="button">RETRY SECTOR</button>
+            <button id="btn-gameover-sectors" class="btn btn-secondary" type="button">SECTOR SELECT</button>
+            <button id="btn-gameover-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Victory Overlay -->
+      <div id="screen-victory" class="overlay">
+        <div class="panel compact-panel victory-panel">
+          <div class="badge badge-gold">CITY RESTORED</div>
+          <h2 class="panel-title">MISSION COMPLETE</h2>
+          <p class="panel-sub">All sectors powered and all survivors evacuated!</p>
+          <div id="victory-stats" class="stats-grid"></div>
+          <div class="stack-actions">
+            <button id="btn-play-again" class="btn btn-primary" type="button">PLAY AGAIN</button>
+            <button id="btn-victory-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Touch controls for mobile / tablet viewports -->
+      <div id="touch-controls" class="touch-controls hidden" aria-hidden="true">
+        <div class="touch-left">
+          <button id="touch-left" class="touch-btn" type="button" aria-label="Move Left">◀</button>
+          <button id="touch-right" class="touch-btn" type="button" aria-label="Move Right">▶</button>
+        </div>
+        <div class="touch-right">
+          <button id="touch-dash" class="touch-btn touch-dash" type="button" aria-label="Arc Dash">⚡</button>
+          <button id="touch-jump" class="touch-btn touch-jump" type="button" aria-label="Jump">▲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered classic scripts (works both over file:// and http://) -->
+  <script src="js/config.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
