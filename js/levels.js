@@ -199,11 +199,100 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 02: CITY GRID (Single-screen 1280x720 full layout — no scrolling!)
+    // SECTOR 02: DUAL GRID (1 Power Station · 2 Simultaneous Critical Targets · 5 Connection Points · Increased Difficulty)
     // =========================================================================
     {
       id: 2,
       code: "SECTOR 02",
+      name: "Dual Grid",
+      singleScreen: true,
+      winOnPower: true,
+      zoneTag: "1 Power Station · 2 Critical Targets · 5 Connection Points · High Difficulty",
+      subtitle: "Start Main Plant, link all 3 cable junctions & power both substations to restore Hospital & Comms!",
+      width: 1280,
+      height: 720,
+      parTime: 65,
+      theme: {
+        skyTop: "#060e20",
+        skyMid: "#102444",
+        skyBottom: "#1b3358",
+        accent: "#38f5ff",
+        secondary: "#ff9a36",
+        fog: "rgba(96, 175, 255, 0.06)",
+        ambientDarkness: 0.36,
+      },
+      spawn: { x: 46, y: 586 },
+      powerSource: powerSource(124, 544, "MAIN PLANT", "230 kV"),
+      exit: { x: 1188, y: 524, w: 68, h: 108 },
+      landmarks: [
+        landmark("power_station", 16, 438, 214, 194, null, "POWER STATION"),
+        landmark("hospital", 480, 150, 225, 220, "r1", "CITY HOSPITAL"),
+        landmark("comms_tower", 945, 140, 220, 230, "r2", "COMMS TOWER"),
+        streetlamp(310, 632, "r1"),
+        streetlamp(770, 632, "r2"),
+      ],
+      platforms: [
+        plat(0, 632, 1280, 88),
+        plat(250, 505, 190, 22, true),
+        plat(470, 370, 250, 24, false),
+        movePlat(740, 460, 130, 22, 45, 0, 1.5, 0),
+        plat(920, 370, 270, 24, false),
+        plat(550, 260, 200, 20, true),
+      ],
+      jumpPads: [
+        pad(860, 616, -1010),
+      ],
+      cells: [
+        cell(330, 450),
+        cell(630, 206),
+        cell(790, 405),
+        cell(1090, 315),
+      ],
+      orbs: [
+        orb(590, 315),
+        orb(1150, 540),
+      ],
+      survivors: [
+        survivor(510, 326, "DR. RAO"),
+        survivor(1120, 588, "ZARA"),
+      ],
+      relays: [
+        relay("r1", 560, 560, 2, "SUB-MED"),
+        relay("r2", 1010, 298, 2, "SUB-COM"),
+      ],
+      junctions: [
+        junction("j1", 320, 444, "r1", "MED LINK"),
+        junction("j2", 780, 560, "r1", "TRUNK-B"),
+        junction("j3", 940, 308, "r2", "COM LINK"),
+      ],
+      hazards: [
+        arcStrip(260, 616, 110, 3.0, 1.25, 0.2),
+        arcStrip(930, 616, 110, 3.1, 1.25, 1.1),
+        laserGate(650, 280, 90, 2.8, 1.15, 0.4),
+        laserGate(1000, 270, 100, 2.9, 1.15, 1.4),
+      ],
+      blockers: [
+        blocker(430, 536, 36, 96, "FAULT WALL"),
+        blocker(810, 536, 36, 96, "BLOCKED"),
+      ],
+      drones: [
+        drone(620, 572, 500, 760, 115),
+        drone(960, 314, 930, 1140, 110),
+      ],
+      conduits: [
+        { type: "trunk", relayId: "r1", points: [[208, 575], [250, 575], [250, 650], [589, 650], [589, 632]] },
+        { relayId: "r1", junctionId: "j1", points: [[560, 594], [342, 594], [342, 466], [480, 466], [480, 370]] },
+        { relayId: "r1", junctionId: "j2", points: [[618, 594], [802, 594], [802, 480], [1039, 480], [1039, 370]] },
+        { relayId: "r2", junctionId: "j3", points: [[1039, 370], [962, 370], [962, 330], [1055, 330], [1055, 240]] },
+      ],
+    },
+
+    // =========================================================================
+    // SECTOR 03: CITY GRID (Single-screen 1280x720 full layout — no scrolling!)
+    // =========================================================================
+    {
+      id: 3,
+      code: "SECTOR 03",
       name: "City Grid",
       singleScreen: true,
       zoneTag: "Single-Screen · Power Station · Conduits · Facilities · Obstacles",
