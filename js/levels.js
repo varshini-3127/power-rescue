@@ -128,11 +128,81 @@ window.PowerRescue = window.PowerRescue || {};
 
   PR.LEVEL_TEMPLATES = [
     // =========================================================================
-    // SECTOR 01: CITY GRID (Single-screen 1280x720 full layout — no scrolling!)
+    // SECTOR 01: GRID LINK (1 Power Station · 2 Connection Steps · Obstacles · 1 Facility)
     // =========================================================================
     {
       id: 1,
       code: "SECTOR 01",
+      name: "Grid Link",
+      singleScreen: true,
+      zoneTag: "1 Power Station · 2 Connection Steps · Static Obstacles · 1 Hospital",
+      subtitle: "1. Start Power Station → 2. Splice Cable (Step 1) & Power Relay (Step 2) → 3. Energize Hospital!",
+      width: 1280,
+      height: 720,
+      parTime: 40,
+      theme: {
+        skyTop: "#050d1c",
+        skyMid: "#0c2038",
+        skyBottom: "#17314e",
+        accent: "#38d9ff",
+        secondary: "#ffbe2e",
+        fog: "rgba(56, 217, 255, 0.06)",
+        ambientDarkness: 0.3,
+      },
+      spawn: { x: 48, y: 586 },
+      powerSource: powerSource(130, 544, "MAIN PLANT", "138 kV"),
+      exit: { x: 1184, y: 524, w: 68, h: 108 },
+      landmarks: [
+        landmark("power_station", 18, 438, 214, 194, null, "POWER STATION"),
+        landmark("hospital", 940, 400, 225, 232, "r1", "CITY HOSPITAL"),
+        streetlamp(310, 632, "r1"),
+        streetlamp(770, 632, "r1"),
+      ],
+      platforms: [
+        // Main ground deck
+        plat(0, 632, 1280, 88),
+        // Elevated route over static obstacles
+        plat(290, 510, 220, 22, true),
+        plat(550, 410, 240, 22, true),
+        plat(820, 510, 160, 22, true),
+      ],
+      jumpPads: [],
+      cells: [
+        cell(385, 456),
+        cell(655, 356),
+      ],
+      orbs: [
+        orb(895, 456),
+      ],
+      survivors: [
+        survivor(1090, 588, "DR. MAYA"),
+      ],
+      relays: [
+        relay("r1", 720, 560, 2, "STEP-2"),
+      ],
+      junctions: [
+        junction("j1", 645, 344, "r1", "STEP-1"),
+      ],
+      hazards: [],
+      blockers: [
+        blocker(455, 536, 36, 96, "FAULT WALL"),
+        blocker(870, 536, 36, 96, "BLOCKED"),
+      ],
+      drones: [],
+      conduits: [
+        // Trunk from Main Power Station → Substation Relay (Step 2)
+        { type: "trunk", relayId: "r1", points: [[214, 575], [260, 575], [260, 650], [749, 650], [749, 632]] },
+        // Connection path from Relay → Cable Junction (Step 1) → City Hospital
+        { relayId: "r1", junctionId: "j1", points: [[749, 560], [749, 366], [667, 366], [667, 450], [1052, 450], [1052, 520]] },
+      ],
+    },
+
+    // =========================================================================
+    // SECTOR 02: CITY GRID (Single-screen 1280x720 full layout — no scrolling!)
+    // =========================================================================
+    {
+      id: 2,
+      code: "SECTOR 02",
       name: "City Grid",
       singleScreen: true,
       zoneTag: "Single-Screen · Power Station · Conduits · Facilities · Obstacles",
