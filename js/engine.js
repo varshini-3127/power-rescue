@@ -961,12 +961,22 @@ window.PowerRescue = window.PowerRescue || {};
               (c) => c.type !== "trunk" && c.relayId === lm.relayId && (!lm.junctionId || c.junctionId === lm.junctionId)
             );
             const relay = lvl.relays.find((r) => r.id === lm.relayId);
-            lm.energized = Boolean(
+            const nowEnergized = Boolean(
               sourceLive &&
               relay &&
               relay.powered &&
               (!feedingConduit || feedingConduit.energized)
             );
+            if (nowEnergized && lm.energized === false && lm.kind !== "streetlamp") {
+              const fx = lm.x + lm.w * 0.5;
+              const fy = lm.y + lm.h * 0.35;
+              this._spawnBurst(fx, fy, "#38ef7d", 16, 220, 40);
+              this._spawnBurst(fx, fy, "#38d9ff", 12, 180, 20);
+              this.floatingTexts.push(
+                new PR.FloatingText(fx, lm.y - 12, `⚡ ${lm.label || "FACILITY"} POWERED!`, "#38ef7d", 1.25)
+              );
+            }
+            lm.energized = nowEnergized;
           } else {
             lm.energized = sourceLive;
           }

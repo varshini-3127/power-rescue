@@ -842,12 +842,16 @@ window.PowerRescue = window.PowerRescue || {};
     }
 
     _drawFacilitySign(ctx, x, y, text, color, powered) {
-      const fullText = `${text} · ${powered ? "POWERED" : "NO POWER"}`;
+      const fullText = `${powered ? "⚡ " : ""}${text} · ${powered ? "POWERED" : "NO POWER"}`;
       ctx.save();
       ctx.font = "800 9.5px Segoe UI, sans-serif";
       const tw = ctx.measureText(fullText).width + 16;
       ctx.fillStyle = "rgba(6, 13, 24, 0.86)";
       ctx.strokeStyle = powered ? color : "rgba(255, 77, 109, 0.65)";
+      if (powered) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+      }
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(x - tw * 0.5, y - 10, tw, 18, 4);
@@ -1337,6 +1341,20 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.save();
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
+
+        // Soft outer neon halo when energized
+        if (powered) {
+          ctx.save();
+          ctx.strokeStyle = isTrunk ? "rgba(255, 190, 46, 0.28)" : "rgba(56, 217, 255, 0.28)";
+          ctx.lineWidth = isTrunk ? 18 : 15;
+          ctx.shadowColor = isTrunk ? "#ffbe2e" : "#38d9ff";
+          ctx.shadowBlur = 18;
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0], pts[0][1]);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+          ctx.stroke();
+          ctx.restore();
+        }
 
         // Outer casing
         ctx.strokeStyle = "#111f32";
