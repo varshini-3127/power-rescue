@@ -736,13 +736,17 @@ window.PowerRescue = window.PowerRescue || {};
       if (!level.landmarks) return;
       const sourceOnline = !level.powerSource || level.powerSource.online;
       for (const lm of level.landmarks) {
-        const relay = lm.relayId ? level.relays.find((r) => r.id === lm.relayId) : null;
-        const powered =
-          lm.kind === "power_station" && level.powerSource
-            ? sourceOnline
-            : relay
-            ? sourceOnline && relay.powered
-            : sourceOnline && powerRatio > 0.2;
+        if (typeof lm.energized === "boolean") {
+          var powered = lm.energized;
+        } else {
+          const relay = lm.relayId ? level.relays.find((r) => r.id === lm.relayId) : null;
+          var powered =
+            lm.kind === "power_station" && level.powerSource
+              ? sourceOnline
+              : relay
+              ? sourceOnline && relay.powered
+              : sourceOnline && powerRatio > 0.2;
+        }
 
         ctx.save();
         switch (lm.kind) {
@@ -1316,7 +1320,11 @@ window.PowerRescue = window.PowerRescue || {};
           ? level.junctions.find((j) => j.id === conduit.junctionId)
           : null;
         const junctionOk = !junction || junction.connected;
-        const powered = isTrunk ? sourceOnline : sourceOnline && relay && relay.powered && junctionOk;
+        const powered = typeof conduit.energized === "boolean"
+          ? conduit.energized
+          : isTrunk
+          ? sourceOnline
+          : sourceOnline && relay && relay.powered && junctionOk;
         const pts = conduit.points;
         if (!pts || pts.length < 2) continue;
 

@@ -125,6 +125,7 @@ window.PowerRescue = window.PowerRescue || {};
       this.damageFlash = 0;
 
       this._snapCamera();
+      this._propagateElectricity();
       this.mode = "playing";
       this.ui.onStateChange(this.mode, { level: this.level });
     }
@@ -623,6 +624,7 @@ window.PowerRescue = window.PowerRescue || {};
         this._spawnBurst(ps.x + ps.w * 0.5, ps.y + 30, "#38d9ff", 24, 280, 40);
         this.bannerText = `MAIN POWER STATION ONLINE (${ps.voltage}) — TRUNK FEEDERS ENERGIZED!`;
         this.bannerTimer = 3.8;
+        this._propagateElectricity();
         this._checkExitUnlock();
       } else if (node.kind === "junction") {
         const j = node.item;
@@ -640,6 +642,7 @@ window.PowerRescue = window.PowerRescue || {};
         this.beams.push(new PR.EnergyBeam(p.cx, p.cy, j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 0.42));
         this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#38d9ff", 18, 240, 60);
         this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 12, 200, 40);
+        this._propagateElectricity();
         this._checkExitUnlock();
       } else if (node.kind === "relay") {
         const r = node.item;
@@ -673,6 +676,7 @@ window.PowerRescue = window.PowerRescue || {};
             this._addShake(0.24, 6);
             this._spawnBurst(r.x + r.w * 0.5, r.y + 20, "#ffbe2e", 26, 300, 90);
             this._spawnBurst(r.x + r.w * 0.5, r.y + 20, "#38ef7d", 20, 260, 40);
+            this._propagateElectricity();
             this._checkExitUnlock();
           } else {
             this.sound.playPickupCell();
@@ -873,6 +877,72 @@ window.PowerRescue = window.PowerRescue || {};
       // 8. Exit Gate
       if (this.exitUnlocked && rectsOverlap(p, this.level.exit)) {
         this._completeSector();
+      }
+    }
+
+    _propagateElectricity() {
+      const lvl = this.level;
+      const sourceLive = !lvl.powerSource || lvl.powerSource.online;
+
+      // Reset energized state across relays, conduits, and facilities
+      for (const r of lvl.relays) {
+        r.reachable = false;
+      }
+      for (const c of lvl.conduits) {
+        c.energized = false;
+      }
+
+      if (sourceLive) {
+        // 1. Trunk feeders carry power from Main Power Station to root substations
+        for (const c of lvl.conduits) {
+          if (c.type === "trunk") {
+            c.energized = true;
+            const targetRelay = lvl.relays.find((r) => r.id === c.relayId);
+            if (targetRelay) targetRelay.reachable = true;
+          }
+        }
+
+        // 2. Iteratively propagate electricity through powered relays & connected junctions
+        let changed = true;
+        while (changed) {
+          changed = false;
+          for (const c of lvl.conduits) {
+            if (c.energized) continue;
+            const srcRelay = lvl.relays.find((r) => r.id === c.relayId);
+            if (!srcRelay || !srcRelay.powered || !srcRelay.reachable) continue;
+            const junc = c.junctionId && lvl.junctions
+              ? lvl.junctions.find((j) => j.id === c.junctionId)
+              : null;
+            if (junc && !junc.connected) continue;
+
+            c.energized = true;
+            changed = true;
+          }
+        }
+      }
+
+      // 3. Update critical facilities based on whether their feeding line is energized
+      if (lvl.landmarks) {
+        for (const lm of lvl.landmarks) {
+          if (lm.kind === "power_station" && lvl.powerSource) {
+            lm.energized = sourceLive;
+            continue;
+          }
+          if (lm.relayId) {
+            const feedingConduit = lvl.conduits.find(
+              (c) => c.type !== "trunk" && c.relayId === lm.relayId && (!lm.junctionId || c.junctionId === lm.junctionId)
+            );
+            const relay = lvl.relays.find((r) => r.id === lm.relayId);
+            lm.energized = Boolean(
+              sourceLive &&
+              relay &&
+              relay.powered &&
+              (!feedingConduit || feedingConduit.energized)
+            );
+          } else {
+            lm.energized = sourceLive;
+          }
+        }
       }
     }
 
