@@ -579,6 +579,34 @@ window.PowerRescue = window.PowerRescue || {};
         }
       }
 
+      // 4.75. Interactive Cable Junctions (splice cables to transfer power to critical facilities)
+      if (this.level.junctions) {
+        for (const j of this.level.junctions) {
+          if (j.connected) continue;
+          const jAura = { x: j.x - 16, y: j.y - 16, w: j.w + 32, h: j.h + 32 };
+          if (!rectsOverlap(p, jAura)) continue;
+
+          if (this.level.powerSource && !this.level.powerSource.online) {
+            if (!j._warnCooldown || this.time > j._warnCooldown) {
+              j._warnCooldown = this.time + 2.0;
+              this.floatingTexts.push(
+                new PR.FloatingText(j.x + j.w * 0.5, j.y - 16, "START MAIN PLANT FIRST!", "#ff7b93", 1.25)
+              );
+            }
+            continue;
+          }
+
+          j.connected = true;
+          this._addScore(pts.CABLE_JUNCTION, j.x + j.w * 0.5, j.y - 16, `${j.label} +200`, "#38d9ff");
+          this.sound.playCableSplice();
+          this._addShake(0.14, 4);
+          this.beams.push(new PR.EnergyBeam(p.cx, p.cy, j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 0.42));
+          this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#38d9ff", 18, 240, 60);
+          this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 12, 200, 40);
+          this._checkExitUnlock();
+        }
+      }
+
       // 5. Relay Terminals (auto-deposit carried cells on approach once Main Plant is online)
       for (const r of this.level.relays) {
         if (r.powered) continue;
@@ -668,8 +696,9 @@ window.PowerRescue = window.PowerRescue || {};
       if (this.exitUnlocked) return;
       const sourceReady = !this.level.powerSource || this.level.powerSource.online;
       const allRelays = this.level.relays.every((r) => r.powered);
+      const allJunctions = !this.level.junctions || this.level.junctions.every((j) => j.connected);
       const allSurvivors = this.level.survivors.every((s) => s.rescued);
-      if (sourceReady && allRelays && allSurvivors) {
+      if (sourceReady && allRelays && allJunctions && allSurvivors) {
         this.exitUnlocked = true;
         this.bannerText = "ALL SYSTEMS ONLINE — REACH THE EXTRACTION GATE!";
         this.bannerTimer = 5.0;

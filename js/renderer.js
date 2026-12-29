@@ -99,6 +99,11 @@ window.PowerRescue = window.PowerRescue || {};
       // 3. Conduits behind platforms
       this._drawConduits(ctx, level, time);
 
+      // 3.5. Interactive Cable Junctions
+      if (level.junctions) {
+        this._drawJunctions(ctx, level.junctions, time);
+      }
+
       // 4. Platforms
       this._drawPlatforms(ctx, level, theme);
 
@@ -765,6 +770,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawFacilitySign(ctx, x, y, text, color, powered) {
       ctx.save();
       ctx.font = "800 10px Segoe UI, sans-serif";
@@ -1245,7 +1307,11 @@ window.PowerRescue = window.PowerRescue || {};
       for (const conduit of level.conduits) {
         const isTrunk = conduit.type === "trunk";
         const relay = level.relays.find((r) => r.id === conduit.relayId);
-        const powered = isTrunk ? sourceOnline : sourceOnline && relay && relay.powered;
+        const junction = conduit.junctionId && level.junctions
+          ? level.junctions.find((j) => j.id === conduit.junctionId)
+          : null;
+        const junctionOk = !junction || junction.connected;
+        const powered = isTrunk ? sourceOnline : sourceOnline && relay && relay.powered && junctionOk;
         const pts = conduit.points;
         if (!pts || pts.length < 2) continue;
 
@@ -1301,6 +1367,63 @@ window.PowerRescue = window.PowerRescue || {};
           ctx.arc(jx, jy, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+      }
+    }
+
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
         ctx.restore();
       }
     }
@@ -1531,6 +1654,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawJumpPads(ctx, level, time) {
       for (const pad of level.jumpPads) {
         const stretch = pad.bounceAnim > 0 ? Math.sin(pad.bounceAnim * Math.PI) * 9 : 0;
@@ -1556,6 +1736,63 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.lineTo(pad.x + pad.w * 0.5, cy);
         ctx.lineTo(pad.x + pad.w * 0.5 + 9, cy + 6);
         ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
         ctx.restore();
       }
     }
@@ -1708,6 +1945,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawHazards(ctx, level, time) {
       for (const h of level.hazards) {
         ctx.save();
@@ -1777,6 +2071,63 @@ window.PowerRescue = window.PowerRescue || {};
             ctx.stroke();
           }
         }
+        ctx.restore();
+      }
+    }
+
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
         ctx.restore();
       }
     }
@@ -1851,6 +2202,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawSurvivors(ctx, level, time) {
       for (const s of level.survivors) {
         if (s.rescued) continue;
@@ -1908,6 +2316,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawDrones(ctx, level, time) {
       for (const d of level.drones) {
         const cx = d.x + d.w * 0.5;
@@ -1958,6 +2423,63 @@ window.PowerRescue = window.PowerRescue || {};
           ctx.fillStyle = "#8beeff";
           ctx.fillText("STUN", cx, d.y - 8);
         }
+        ctx.restore();
+      }
+    }
+
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
         ctx.restore();
       }
     }
@@ -2065,6 +2587,63 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
     _drawParticles(ctx, particles) {
       for (const pt of particles) {
         const a = Math.max(0, pt.life / pt.maxLife);
@@ -2074,6 +2653,63 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.beginPath();
         ctx.arc(pt.x, pt.y, pt.size * (0.4 + 0.6 * a), 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    _drawJunctions(ctx, junctions, time) {
+      for (const j of junctions) {
+        const cx = j.x + j.w * 0.5;
+        const cy = j.y + j.h * 0.5;
+        const linked = j.connected;
+
+        ctx.save();
+        // Switchbox housing
+        ctx.fillStyle = "#122134";
+        ctx.beginPath();
+        ctx.roundRect(j.x, j.y, j.w, j.h, 8);
+        ctx.fill();
+        ctx.strokeStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Left & right copper cable terminals
+        ctx.fillStyle = "#ff9a36";
+        ctx.fillRect(j.x + 6, cy - 5, 10, 10);
+        ctx.fillRect(j.x + j.w - 16, cy - 5, 10, 10);
+
+        if (linked) {
+          // Solid glowing arc bridge
+          ctx.shadowColor = "#38ef7d";
+          ctx.shadowBlur = 12;
+          ctx.strokeStyle = "#8beeff";
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(j.x + 15, cy);
+          ctx.lineTo(j.x + j.w - 15, cy);
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        } else {
+          // Open gap with sparking amber arc
+          const spark = Math.sin(time * 24 + j.x) * 3;
+          ctx.strokeStyle = "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(j.x + 16, cy);
+          ctx.lineTo(cx, cy + spark);
+          ctx.lineTo(j.x + j.w - 16, cy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Floating label
+        const labelText = linked ? `${j.label} OK` : `LINK ${j.label}`;
+        const labelY = j.y - 10 + (linked ? 0 : Math.sin(time * 5.5 + j.x) * 2.5);
+        ctx.font = "800 9.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
+        ctx.fillText(labelText, cx, labelY);
         ctx.restore();
       }
     }
@@ -2131,6 +2767,11 @@ window.PowerRescue = window.PowerRescue || {};
       if (state.level.powerSource && !state.level.powerSource.online) {
         const ps = state.level.powerSource;
         targets.push({ x: ps.x + ps.w * 0.5, y: ps.y + ps.h * 0.5, color: "#ffbe2e", label: "PLANT" });
+      }
+      if (state.level.junctions) {
+        for (const j of state.level.junctions) {
+          if (!j.connected) targets.push({ x: j.x + j.w * 0.5, y: j.y + j.h * 0.5, color: "#ffbe2e", label: "CABLE" });
+        }
       }
       for (const r of state.level.relays) {
         if (!r.powered) targets.push({ x: r.x + r.w * 0.5, y: r.y + r.h * 0.5, color: "#38d9ff", label: "RELAY" });

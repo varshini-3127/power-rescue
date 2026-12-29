@@ -97,6 +97,11 @@ window.PowerRescue = window.PowerRescue || {};
       });
     }
 
+    playCableSplice() {
+      this.playTone({ type: "sawtooth", freq: 420, endFreq: 980, duration: 0.14, volume: 0.08 });
+      this.playTone({ type: "triangle", freq: 660, endFreq: 1320, duration: 0.18, volume: 0.1, delay: 0.05 });
+    }
+
     playRelayPower() {
       const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
       notes.forEach((n, idx) => {

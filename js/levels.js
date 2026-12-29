@@ -56,6 +56,16 @@ window.PowerRescue = window.PowerRescue || {};
     label,
     voltage,
   });
+  const junction = (id, x, y, relayId, label = "SPLICE") => ({
+    id,
+    x,
+    y,
+    w: 44,
+    h: 44,
+    relayId,
+    connected: false,
+    label,
+  });
   const drone = (x, y, minX, maxX, speed = 110) => ({
     x,
     y,
@@ -189,6 +199,10 @@ window.PowerRescue = window.PowerRescue || {};
         relay("r1", 602, 560, 2, "SUB-1"),
         relay("r2", 1084, 298, 2, "MED-2"),
       ],
+      junctions: [
+        junction("j1", 320, 482, "r1", "WATER LINK"),
+        junction("j2", 772, 424, "r1", "EAST LINK"),
+      ],
       hazards: [
         arcStrip(268, 616, 102, 3.2, 1.2, 0.2),
         arcStrip(938, 616, 102, 3.4, 1.25, 1.1),
@@ -202,12 +216,12 @@ window.PowerRescue = window.PowerRescue || {};
       conduits: [
         // Main Power Station trunk feeder → Central Substation r1 (lights up when Main Plant starts!)
         { type: "trunk", relayId: "r1", points: [[208, 575], [252, 575], [252, 650], [631, 650], [631, 632]] },
-        // Central Substation r1 → Water Plant
-        { relayId: "r1", points: [[602, 594], [435, 594], [435, 434], [154, 434]] },
+        // Central Substation r1 → Water Plant (via Cable Junction j1)
+        { relayId: "r1", junctionId: "j1", points: [[602, 594], [435, 594], [435, 504], [342, 504], [342, 434], [154, 434]] },
         // Central Substation r1 → Comms Hub
         { relayId: "r1", points: [[631, 560], [631, 414], [585, 414], [585, 390]] },
-        // Central Substation r1 → East Hospital Substation r2
-        { relayId: "r1", points: [[660, 594], [858, 594], [858, 384], [1113, 384], [1113, 370]] },
+        // Central Substation r1 → East Hospital Substation r2 (via Cable Junction j2)
+        { relayId: "r1", junctionId: "j2", points: [[660, 594], [794, 594], [794, 446], [858, 446], [858, 384], [1113, 384], [1113, 370]] },
         // East Substation r2 → Hospital + Emergency Centre + Exit Gate
         { relayId: "r2", points: [[1113, 370], [1113, 470], [1022, 470], [1022, 520]] },
         { relayId: "r2", points: [[1113, 470], [1226, 470], [1226, 524]] },
