@@ -12,13 +12,47 @@ window.PowerRescue = window.PowerRescue || {};
       this.prevTouchJump = false;
       this.prevTouchDash = false;
 
+      this.canvas = null;
+      this.mouseX = 0;
+      this.mouseY = 0;
+      this.mouseClicked = false;
+      this.mouseMoved = false;
+
       this._onKeyDown = this._onKeyDown.bind(this);
       this._onKeyUp = this._onKeyUp.bind(this);
       this._onBlur = this._onBlur.bind(this);
+      this._onMouseMove = this._onMouseMove.bind(this);
+      this._onMouseDown = this._onMouseDown.bind(this);
 
       window.addEventListener("keydown", this._onKeyDown, { passive: false });
       window.addEventListener("keyup", this._onKeyUp);
       window.addEventListener("blur", this._onBlur);
+    }
+
+    attachCanvas(canvas) {
+      this.canvas = canvas;
+      if (!canvas) return;
+      canvas.addEventListener("mousemove", this._onMouseMove);
+      canvas.addEventListener("mousedown", this._onMouseDown);
+    }
+
+    _updateMousePos(e) {
+      if (!this.canvas) return;
+      const rect = this.canvas.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      this.mouseX = ((e.clientX - rect.left) / rect.width) * PR.CONFIG.VIEW_WIDTH;
+      this.mouseY = ((e.clientY - rect.top) / rect.height) * PR.CONFIG.VIEW_HEIGHT;
+    }
+
+    _onMouseMove(e) {
+      this._updateMousePos(e);
+      this.mouseMoved = true;
+    }
+
+    _onMouseDown(e) {
+      if (e.button !== 0) return;
+      this._updateMousePos(e);
+      this.mouseClicked = true;
     }
 
     _onKeyDown(e) {
@@ -28,7 +62,8 @@ window.PowerRescue = window.PowerRescue || {};
         code === "ArrowUp" ||
         code === "ArrowDown" ||
         code === "ArrowLeft" ||
-        code === "ArrowRight"
+        code === "ArrowRight" ||
+        code === "Tab"
       ) {
         e.preventDefault();
       }
@@ -123,17 +158,31 @@ window.PowerRescue = window.PowerRescue || {};
       return this.wasPressed(["KeyM"]);
     }
 
+    selectNextPressed() {
+      return this.wasPressed(["Tab", "KeyQ"]);
+    }
+
+    activatePressed() {
+      return this.wasPressed(["KeyE", "Enter"]);
+    }
+
     endFrame() {
       this.justPressed.clear();
       this.justReleased.clear();
       this.prevTouchJump = this.touchState.jump;
       this.prevTouchDash = this.touchState.dash;
+      this.mouseClicked = false;
+      this.mouseMoved = false;
     }
 
     destroy() {
       window.removeEventListener("keydown", this._onKeyDown);
       window.removeEventListener("keyup", this._onKeyUp);
       window.removeEventListener("blur", this._onBlur);
+      if (this.canvas) {
+        this.canvas.removeEventListener("mousemove", this._onMouseMove);
+        this.canvas.removeEventListener("mousedown", this._onMouseDown);
+      }
     }
   }
 

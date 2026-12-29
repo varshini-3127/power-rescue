@@ -140,6 +140,11 @@ window.PowerRescue = window.PowerRescue || {};
       this._drawBeams(ctx, state.beams);
       this._drawParticles(ctx, state.particles);
 
+      // 13.5. Selection / hover reticle on electrical connection points
+      if (state.selectedNode && state.selectedNode.item) {
+        this._drawSelectionReticle(ctx, state.selectedNode.item, state.selectedInRange, time);
+      }
+
       // 14. Floating score / status texts
       this._drawFloatingTexts(ctx, state.floatingTexts);
 
@@ -2824,6 +2829,60 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.restore();
         drawn++;
       }
+    }
+
+    _drawSelectionReticle(ctx, item, inRange, time) {
+      const pad = 10 + Math.sin(time * 7) * 2;
+      const x = item.x - pad;
+      const y = item.y - pad;
+      const w = item.w + pad * 2;
+      const h = item.h + pad * 2;
+      const corner = 12;
+      const color = inRange ? "#38ef7d" : "#38d9ff";
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = inRange ? 14 : 8;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      // Top-left
+      ctx.moveTo(x, y + corner);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + corner, y);
+      // Top-right
+      ctx.moveTo(x + w - corner, y);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x + w, y + corner);
+      // Bottom-right
+      ctx.moveTo(x + w, y + h - corner);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x + w - corner, y + h);
+      // Bottom-left
+      ctx.moveTo(x + corner, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x, y + h - corner);
+      ctx.stroke();
+
+      // Action prompt pill below/above reticle
+      const prompt = inRange ? "[E] / CLICK TO LINK" : "SELECTED · MOVE CLOSER";
+      ctx.shadowBlur = 0;
+      ctx.font = "800 9.5px Segoe UI, sans-serif";
+      const tw = ctx.measureText(prompt).width + 14;
+      const px = x + w * 0.5;
+      const py = y + h + 14;
+      ctx.fillStyle = "rgba(6, 14, 26, 0.88)";
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(px - tw * 0.5, py - 9, tw, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.fillText(prompt, px, py + 0.5);
+      ctx.restore();
     }
 
     _drawBanner(ctx, W, H, state) {

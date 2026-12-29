@@ -18,6 +18,7 @@ window.PowerRescue = window.PowerRescue || {};
       this.renderer = new PR.Renderer(canvas);
       this.sound = new PR.SoundManager();
       this.input = new PR.InputManager();
+      this.input.attachCanvas(canvas);
 
       this.rafId = null;
       this.lastTimestamp = 0;
@@ -47,6 +48,7 @@ window.PowerRescue = window.PowerRescue || {};
       this.particles = [];
       this.beams = [];
       this.floatingTexts = [];
+      this.selectedNode = null;
 
       this.bestScore = this._loadBestScore();
       this.clearedSectors = this._loadClearedSectors();
@@ -118,6 +120,7 @@ window.PowerRescue = window.PowerRescue || {};
       this.particles.length = 0;
       this.beams.length = 0;
       this.floatingTexts.length = 0;
+      this.selectedNode = null;
       this.shakeTimer = 0;
       this.damageFlash = 0;
 
@@ -205,6 +208,8 @@ window.PowerRescue = window.PowerRescue || {};
         particles: this.particles,
         beams: this.beams,
         floatingTexts: this.floatingTexts,
+        selectedNode: this.selectedNode,
+        selectedInRange: this.selectedNode ? this._isNodeInRange(this.selectedNode) : false,
         dashReadyRatio: 1 - this.player.dashCooldown / PR.CONFIG.PLAYER.DASH_COOLDOWN,
         mode: this.mode,
       });
@@ -288,6 +293,7 @@ window.PowerRescue = window.PowerRescue || {};
       this._updateHazards(dt);
       this._updateDrones(dt);
       this._updatePlayer(dt);
+      this._updateNodeSelection();
       this._checkInteractions();
       this._updateEffects(dt);
       this._updateCamera(dt);
@@ -497,6 +503,184 @@ window.PowerRescue = window.PowerRescue || {};
       // Fall off world recovery
       if (p.y > this.level.height + 120) {
         this._damagePlayer(1, "Fell into blackout chasm.", true);
+      }
+    }
+
+    _getConnectionNodes() {
+      const nodes = [];
+      if (this.level.powerSource && !this.level.powerSource.online) {
+        nodes.push({ kind: "powerSource", item: this.level.powerSource });
+      }
+      if (this.level.junctions) {
+        for (const j of this.level.junctions) {
+          if (!j.connected) nodes.push({ kind: "junction", item: j });
+        }
+      }
+      for (const r of this.level.relays) {
+        if (!r.powered) nodes.push({ kind: "relay", item: r });
+      }
+      return nodes;
+    }
+
+    _isNodeInRange(node) {
+      if (!node || !node.item) return false;
+      const it = node.item;
+      const cx = it.x + it.w * 0.5;
+      const cy = it.y + it.h * 0.5;
+      const dx = this.player.cx - cx;
+      const dy = this.player.cy - cy;
+      return Math.hypot(dx, dy) <= 135;
+    }
+
+    _updateNodeSelection() {
+      const nodes = this._getConnectionNodes();
+      if (nodes.length === 0) {
+        this.selectedNode = null;
+        return;
+      }
+
+      // Keep selection valid if current node was completed
+      if (this.selectedNode) {
+        const stillValid = nodes.find((n) => n.item === this.selectedNode.item);
+        if (!stillValid) this.selectedNode = null;
+      }
+
+      // 1. Mouse hover / click selection
+      const worldMouseX = this.input.mouseX + this.camera.x;
+      const worldMouseY = this.input.mouseY + this.camera.y;
+      let hovered = null;
+      for (const n of nodes) {
+        const it = n.item;
+        const pad = 16;
+        if (
+          worldMouseX >= it.x - pad &&
+          worldMouseX <= it.x + it.w + pad &&
+          worldMouseY >= it.y - pad &&
+          worldMouseY <= it.y + it.h + pad
+        ) {
+          hovered = n;
+          break;
+        }
+      }
+
+      if (hovered && (this.input.mouseMoved || this.input.mouseClicked)) {
+        this.selectedNode = hovered;
+      }
+
+      // 2. Keyboard cycling (Tab / Q)
+      if (this.input.selectNextPressed()) {
+        this.sound.unlock();
+        this.sound.playClick();
+        if (!this.selectedNode) {
+          this.selectedNode = nodes[0];
+        } else {
+          const idx = nodes.findIndex((n) => n.item === this.selectedNode.item);
+          this.selectedNode = nodes[(idx + 1) % nodes.length];
+        }
+      }
+
+      // 3. Mouse click or Keyboard E / Enter to connect & activate
+      const clickedHovered = this.input.mouseClicked && hovered;
+      const keyActivate = this.input.activatePressed();
+
+      if (clickedHovered || keyActivate) {
+        this.sound.unlock();
+        let target = clickedHovered ? hovered : this.selectedNode;
+        if (!target || !this._isNodeInRange(target)) {
+          // Fall back to nearest in-range node if pressing E/Enter
+          const inRange = nodes.find((n) => this._isNodeInRange(n));
+          if (inRange) target = inRange;
+        }
+
+        if (target) {
+          this.selectedNode = target;
+          if (this._isNodeInRange(target)) {
+            this._activateNode(target);
+          } else {
+            const it = target.item;
+            this.floatingTexts.push(
+              new PR.FloatingText(it.x + it.w * 0.5, it.y - 18, "MOVE CLOSER TO LINK", "#ffbe2e", 1.0)
+            );
+          }
+        }
+      }
+    }
+
+    _activateNode(node) {
+      const pts = PR.CONFIG.SCORING;
+      const p = this.player;
+      if (node.kind === "powerSource") {
+        const ps = node.item;
+        if (ps.online) return;
+        ps.online = true;
+        this.checkpoint = { x: ps.x + ps.w * 0.5 - p.w * 0.5, y: ps.y + ps.h - p.h };
+        this._addScore(pts.POWER_SOURCE, ps.x + ps.w * 0.5, ps.y - 26, `${ps.label} ONLINE +300`, "#ffbe2e");
+        this.sound.playPowerStationOnline();
+        this.hitstopTimer = 0.065;
+        this._addShake(0.28, 7);
+        this.beams.push(new PR.EnergyBeam(ps.x + ps.w * 0.5, ps.y, ps.x + ps.w * 0.5, ps.y - 120, "#ffbe2e", 0.65));
+        this._spawnBurst(ps.x + ps.w * 0.5, ps.y + 30, "#ffbe2e", 28, 320, 70);
+        this._spawnBurst(ps.x + ps.w * 0.5, ps.y + 30, "#38d9ff", 24, 280, 40);
+        this.bannerText = `MAIN POWER STATION ONLINE (${ps.voltage}) — TRUNK FEEDERS ENERGIZED!`;
+        this.bannerTimer = 3.8;
+        this._checkExitUnlock();
+      } else if (node.kind === "junction") {
+        const j = node.item;
+        if (j.connected) return;
+        if (this.level.powerSource && !this.level.powerSource.online) {
+          this.floatingTexts.push(
+            new PR.FloatingText(j.x + j.w * 0.5, j.y - 16, "START MAIN PLANT FIRST!", "#ff7b93", 1.25)
+          );
+          return;
+        }
+        j.connected = true;
+        this._addScore(pts.CABLE_JUNCTION, j.x + j.w * 0.5, j.y - 16, `${j.label} +200`, "#38d9ff");
+        this.sound.playCableSplice();
+        this._addShake(0.14, 4);
+        this.beams.push(new PR.EnergyBeam(p.cx, p.cy, j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 0.42));
+        this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#38d9ff", 18, 240, 60);
+        this._spawnBurst(j.x + j.w * 0.5, j.y + j.h * 0.5, "#ffbe2e", 12, 200, 40);
+        this._checkExitUnlock();
+      } else if (node.kind === "relay") {
+        const r = node.item;
+        if (r.powered) return;
+        if (this.level.powerSource && !this.level.powerSource.online) {
+          this.floatingTexts.push(
+            new PR.FloatingText(r.x + r.w * 0.5, r.y - 20, "START MAIN PLANT FIRST!", "#ff7b93", 1.3)
+          );
+          return;
+        }
+        if (this.cellsCarried <= 0) {
+          this.floatingTexts.push(
+            new PR.FloatingText(r.x + r.w * 0.5, r.y - 20, "NEED ENERGY CELLS!", "#ffbe2e", 1.1)
+          );
+          return;
+        }
+        const needed = r.requiredCells - r.deposited;
+        const transfer = Math.min(needed, this.cellsCarried);
+        if (transfer > 0) {
+          r.deposited += transfer;
+          this.cellsCarried -= transfer;
+          this.beams.push(new PR.EnergyBeam(p.cx, p.cy, r.x + r.w * 0.5, r.y + 30, "#38d9ff", 0.5));
+          this._spawnBurst(r.x + r.w * 0.5, r.y + 30, "#38d9ff", 16, 220, 40);
+
+          if (r.deposited >= r.requiredCells) {
+            r.powered = true;
+            this.checkpoint = { x: r.x + r.w * 0.5 - p.w * 0.5, y: r.y + r.h - p.h };
+            this._addScore(pts.RELAY, r.x + r.w * 0.5, r.y - 24, `${r.label} ONLINE +500`, "#38ef7d");
+            this.sound.playRelayPower();
+            this.hitstopTimer = 0.055;
+            this._addShake(0.24, 6);
+            this._spawnBurst(r.x + r.w * 0.5, r.y + 20, "#ffbe2e", 26, 300, 90);
+            this._spawnBurst(r.x + r.w * 0.5, r.y + 20, "#38ef7d", 20, 260, 40);
+            this._checkExitUnlock();
+          } else {
+            this.sound.playPickupCell();
+            this.floatingTexts.push(
+              new PR.FloatingText(r.x + r.w * 0.5, r.y - 18, `CELL LOADED (${r.deposited}/${r.requiredCells})`, "#8beeff", 1.1)
+            );
+          }
+        }
       }
     }
 
