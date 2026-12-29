@@ -56,7 +56,7 @@
       card.className = `sector-card${cleared ? " cleared" : ""}`;
       card.innerHTML = `
         <div class="sector-card-top">
-          <span class="sector-num">${lvl.code}</span>
+          <span class="sector-num">${lvl.code}${lvl.singleScreen ? " · SINGLE SCREEN" : ""}</span>
           ${cleared ? '<span class="sector-status">CLEARED</span>' : ""}
         </div>
         <div class="sector-name">${lvl.name}</div>

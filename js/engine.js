@@ -236,9 +236,13 @@ window.PowerRescue = window.PowerRescue || {};
       this._updateDrones(dt);
 
       const maxCamX = Math.max(0, this.level.width - PR.CONFIG.VIEW_WIDTH);
-      // Showcase from power station across the substation to the hospital on the menu screen
-      this.camera.x = (Math.sin(this.time * 0.16) * 0.5 + 0.5) * maxCamX;
-      this.camera.y = 0;
+      if (this.level.singleScreen || maxCamX === 0) {
+        this.camera.x = 0;
+        this.camera.y = 0;
+      } else {
+        this.camera.x = (Math.sin(this.time * 0.16) * 0.5 + 0.5) * maxCamX;
+        this.camera.y = 0;
+      }
     }
 
     _updatePlaying(dt) {
@@ -720,6 +724,11 @@ window.PowerRescue = window.PowerRescue || {};
     }
 
     _snapCamera() {
+      if (this.level.singleScreen) {
+        this.camera.x = 0;
+        this.camera.y = 0;
+        return;
+      }
       const targetX = this.player.cx - PR.CONFIG.VIEW_WIDTH * 0.42;
       const targetY = this.player.cy - PR.CONFIG.VIEW_HEIGHT * 0.56;
       const maxX = Math.max(0, this.level.width - PR.CONFIG.VIEW_WIDTH);
@@ -729,6 +738,11 @@ window.PowerRescue = window.PowerRescue || {};
     }
 
     _updateCamera(dt) {
+      if (this.level.singleScreen) {
+        this.camera.x = 0;
+        this.camera.y = 0;
+        return;
+      }
       const lookAhead = this.player.facing * 95;
       const targetX = this.player.cx + lookAhead - PR.CONFIG.VIEW_WIDTH * 0.45;
       const targetY = this.player.cy - PR.CONFIG.VIEW_HEIGHT * 0.55;

@@ -1254,13 +1254,36 @@ window.PowerRescue = window.PowerRescue || {};
         }
         ctx.stroke();
 
-        // Traveling pulse dashes when powered
+        // Traveling pulse dashes when powered, subtle guide dashes when offline
         if (powered) {
           ctx.strokeStyle = "#fff5b8";
           ctx.lineWidth = 3;
           ctx.setLineDash([16, 28]);
           ctx.lineDashOffset = -time * 130;
           ctx.stroke();
+        } else {
+          ctx.strokeStyle = "rgba(255, 190, 46, 0.42)";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([8, 14]);
+          ctx.lineDashOffset = -time * 28;
+          ctx.stroke();
+        }
+
+        // Electrical junction box nodes at each bend / terminal point
+        ctx.setLineDash([]);
+        ctx.shadowBlur = powered ? 8 : 0;
+        for (const [jx, jy] of pts) {
+          ctx.fillStyle = "#102033";
+          ctx.beginPath();
+          ctx.arc(jx, jy, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = powered ? "#38ef7d" : "#ffbe2e";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = powered ? "#b8ffdb" : "rgba(255, 190, 46, 0.7)";
+          ctx.beginPath();
+          ctx.arc(jx, jy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
       }

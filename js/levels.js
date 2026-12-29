@@ -102,11 +102,114 @@ window.PowerRescue = window.PowerRescue || {};
 
   PR.LEVEL_TEMPLATES = [
     // =========================================================================
-    // SECTOR 1: SUBSTATION ALPHA (Power Station → Substation → City Hospital)
+    // SECTOR 01: CITY GRID (Single-screen 1280x720 full layout — no scrolling!)
     // =========================================================================
     {
       id: 1,
       code: "SECTOR 01",
+      name: "City Grid",
+      singleScreen: true,
+      zoneTag: "Single-Screen · Power Station · Conduits · Facilities · Obstacles",
+      subtitle: "Single-screen grid: collect 4 cells, power both substations & rescue all 3 survivors!",
+      width: 1280,
+      height: 720,
+      parTime: 48,
+      theme: {
+        skyTop: "#050d1c",
+        skyMid: "#0c2038",
+        skyBottom: "#17314e",
+        accent: "#38d9ff",
+        secondary: "#ffbe2e",
+        fog: "rgba(56, 217, 255, 0.06)",
+        ambientDarkness: 0.3,
+      },
+      spawn: { x: 96, y: 586 },
+      exit: { x: 1192, y: 524, w: 68, h: 108 },
+      landmarks: [
+        landmark("power_station", 16, 438, 214, 194, null, "POWER STATION"),
+        landmark("substation", 498, 488, 190, 144, "r1", "SUBSTATION"),
+        landmark("water_plant", 44, 236, 216, 184, "r1", "WATER PLANT"),
+        landmark("comms_tower", 476, 158, 218, 232, "r1", "COMMS HUB"),
+        landmark("hospital", 942, 155, 240, 215, "r2", "HOSPITAL"),
+        landmark("fire_station", 914, 458, 214, 174, "r2", "EMERGENCY CTR"),
+        streetlamp(236, 632, "r1"),
+        streetlamp(772, 632, "r1"),
+        streetlamp(1168, 632, "r2"),
+      ],
+      platforms: [
+        // Bottom street deck split by 2 energized cable trenches
+        plat(0, 632, 400, 88),
+        plat(485, 632, 330, 88),
+        plat(900, 632, 380, 88),
+
+        // Step-up catwalk from Power Station toward Water Plant
+        plat(220, 526, 210, 22, true),
+
+        // Tier 3 facility decks
+        plat(40, 420, 230, 22, true),     // Water Plant deck
+        plat(460, 390, 250, 24, false),   // Comms Hub deck
+        plat(925, 370, 315, 24, false),   // Hospital & East Substation deck
+
+        // Moving maintenance bridge linking Center ↔ East
+        movePlat(730, 468, 120, 22, 48, 0, 1.35, 0),
+
+        // Top high-voltage bonus catwalk
+        plat(520, 288, 230, 20, true),
+      ],
+      jumpPads: [
+        pad(512, 616, -990),   // Launches up to Comms Hub deck
+        pad(1072, 616, -1030), // Launches up to Hospital deck
+      ],
+      cells: [
+        cell(312, 472),  // Above west-mid catwalk
+        cell(142, 366),  // Water Plant deck
+        cell(506, 336),  // Comms Hub deck
+        cell(622, 234),  // Top catwalk
+      ],
+      orbs: [
+        orb(858, 524),   // Above east trench
+        orb(1188, 314),  // Beside Hospital relay
+      ],
+      survivors: [
+        survivor(72, 376, "MIRA"),    // Water Plant
+        survivor(662, 346, "KAI"),    // Comms Hub
+        survivor(1140, 588, "DEV"),   // Emergency Centre plaza
+      ],
+      relays: [
+        relay("r1", 602, 560, 2, "SUB-1"),
+        relay("r2", 1084, 298, 2, "MED-2"),
+      ],
+      hazards: [
+        arcStrip(268, 616, 102, 3.2, 1.2, 0.2),
+        arcStrip(938, 616, 102, 3.4, 1.25, 1.1),
+        laserGate(578, 308, 82, 3.0, 1.15, 0.5),
+        laserGate(1008, 278, 92, 3.1, 1.15, 1.6),
+      ],
+      drones: [
+        drone(685, 572, 570, 800, 96),
+        drone(948, 314, 932, 1072, 88),
+      ],
+      conduits: [
+        // Power Station → Central Substation r1
+        { relayId: "r1", points: [[198, 575], [250, 575], [250, 650], [631, 650], [631, 632]] },
+        // Central Substation r1 → Water Plant
+        { relayId: "r1", points: [[602, 594], [435, 594], [435, 434], [154, 434]] },
+        // Central Substation r1 → Comms Hub
+        { relayId: "r1", points: [[631, 560], [631, 414], [585, 414], [585, 390]] },
+        // Central Substation r1 → East Hospital Substation r2
+        { relayId: "r1", points: [[660, 594], [858, 594], [858, 384], [1113, 384], [1113, 370]] },
+        // East Substation r2 → Hospital + Emergency Centre + Exit Gate
+        { relayId: "r2", points: [[1113, 370], [1113, 470], [1022, 470], [1022, 520]] },
+        { relayId: "r2", points: [[1113, 470], [1226, 470], [1226, 524]] },
+      ],
+    },
+
+    // =========================================================================
+    // SECTOR 2: SUBSTATION ALPHA (Power Station → Substation → City Hospital)
+    // =========================================================================
+    {
+      id: 2,
+      code: "SECTOR 02",
       name: "Substation Alpha",
       zoneTag: "Power Station · Substation · City Hospital",
       subtitle: "Restore Substation Alpha to bring City General Hospital back online.",
@@ -184,11 +287,11 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 2: RELAY BRIDGE (Water Treatment Plant · Dual Substations · Comms)
+    // SECTOR 3: RELAY BRIDGE (Water Treatment Plant · Dual Substations · Comms)
     // =========================================================================
     {
-      id: 2,
-      code: "SECTOR 02",
+      id: 3,
+      code: "SECTOR 03",
       name: "Relay Bridge",
       zoneTag: "Water Plant · Dual Substations · Comms Hub",
       subtitle: "Reconnect both bridge substations to restore Water & Comms facilities.",
@@ -282,11 +385,11 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 3: FOUNDRY CORE (Power Plant · Fire Command · Metro Hub)
+    // SECTOR 4: FOUNDRY CORE (Power Plant · Fire Command · Metro Hub)
     // =========================================================================
     {
-      id: 3,
-      code: "SECTOR 03",
+      id: 4,
+      code: "SECTOR 04",
       name: "Foundry Core",
       zoneTag: "Generation Plant · Fire Command · Metro Hub",
       subtitle: "Restart the power station cores to energize Fire & Transit centers.",
@@ -384,11 +487,11 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 4: CENTRAL SPIRE (City Command · Hospital · Water · Comms)
+    // SECTOR 5: CENTRAL SPIRE (City Command · Hospital · Water · Comms)
     // =========================================================================
     {
-      id: 4,
-      code: "SECTOR 04",
+      id: 5,
+      code: "SECTOR 05",
       name: "Central Spire",
       zoneTag: "Power Grid · Hospital · Comms · Rescue Hub",
       subtitle: "Bring all three city substations online to restore critical services!",
