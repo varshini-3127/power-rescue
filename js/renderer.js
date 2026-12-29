@@ -19,8 +19,20 @@ window.PowerRescue = window.PowerRescue || {};
       }
 
       // Deterministic skyline building data for parallax layers
-      this.farBuildings = this._generateBuildings(22, 110, 260, 0.35);
+      this.farBuildings = this._generateBuildings(22, 130, 290, 0.35);
       this.midBuildings = this._generateBuildings(18, 95, 220, 0.6);
+
+      // Deterministic moving road vehicles (ambulances, fire/utility trucks, cars)
+      this.bgVehicles = [
+        { type: "ambulance", lane: 0, offset: 80, speed: 68 },
+        { type: "car", lane: 0, offset: 490, speed: 84 },
+        { type: "fire", lane: 0, offset: 910, speed: 60 },
+        { type: "car", lane: 0, offset: 1320, speed: 78 },
+        { type: "ambulance", lane: 1, offset: 260, speed: -72 },
+        { type: "car", lane: 1, offset: 690, speed: -90 },
+        { type: "utility", lane: 1, offset: 1120, speed: -64 },
+        { type: "car", lane: 1, offset: 1520, speed: -82 },
+      ];
     }
 
     _generateBuildings(count, minH, maxH, seedOffset) {
@@ -166,9 +178,15 @@ window.PowerRescue = window.PowerRescue || {};
       ctx.arc(moonX, moonY, 34, 0, Math.PI * 2);
       ctx.fill();
 
-      // Parallax city layers
-      this._drawBuildingLayer(ctx, W, H, this.farBuildings, camera.x * 0.12, "#081426", powerRatio * 0.65, time);
-      this._drawBuildingLayer(ctx, W, H, this.midBuildings, camera.x * 0.26, "#0b1a31", powerRatio, time);
+      // Parallax far skyline (distant tall towers)
+      this._drawBuildingLayer(ctx, W, H, this.farBuildings, camera.x * 0.1, "#071324", powerRatio * 0.6, time);
+
+      // Midground city skyline anchored above the city road deck
+      const roadTopY = H - 84;
+      this._drawBuildingLayer(ctx, W, H - 84, this.midBuildings, camera.x * 0.18, "#0b192e", powerRatio * 0.85, time);
+
+      // Signature background city districts: Power Stations, Hospitals & Emergency Centres
+      this._drawBgCityDistrict(ctx, W, roadTopY, camera.x * 0.22, time, powerRatio);
 
       // Distant storm lightning glow during low-power blackout
       if (powerRatio < 1) {
@@ -179,55 +197,521 @@ window.PowerRescue = window.PowerRescue || {};
         }
       }
 
-      // Distant high-voltage transmission towers & cooling tower silhouettes
-      ctx.save();
-      const stationX = 280 - camera.x * 0.16;
-      ctx.fillStyle = "rgba(10, 22, 38, 0.72)";
-      // Pair of far cooling tower silhouettes
-      for (const ox of [0, 88]) {
-        const tx = stationX + ox;
+      // Multi-tier lattice electrical transmission towers & energized catenary lines
+      this._drawTransmissionLines(ctx, W, roadTopY, camera.x * 0.34, time, powerRatio);
+
+      // Elevated city highway/road with streetlights & moving emergency vehicles
+      this._drawCityRoad(ctx, W, H, roadTopY, camera.x * 0.42, time, powerRatio);
+    }
+
+    _drawBgCityDistrict(ctx, W, baseY, scrollX, time, powerRatio) {
+      const span = 1800;
+      const items = [
+        { kind: "power_station", ox: 60, w: 300, h: 240, label: "POWER STATION" },
+        { kind: "hospital", ox: 540, w: 230, h: 255, label: "HOSPITAL" },
+        { kind: "emergency", ox: 940, w: 210, h: 175, label: "EMERGENCY CTR" },
+        { kind: "hospital", ox: 1320, w: 210, h: 215, label: "MEDICAL CTR" },
+        { kind: "power_station", ox: 1565, w: 215, h: 195, label: "PLANT WEST" },
+      ];
+
+      // Repeat across visible viewport width
+      const startLoop = Math.floor((scrollX - 400) / span);
+      for (let loop = startLoop; loop <= startLoop + 2; loop++) {
+        for (const item of items) {
+          const sx = loop * span + item.ox - scrollX;
+          if (sx > W + 120 || sx + item.w < -120) continue;
+
+          ctx.save();
+          if (item.kind === "power_station") {
+            this._drawBgPowerStation(ctx, sx, baseY, item.w, item.h, time, powerRatio, item.label);
+          } else if (item.kind === "hospital") {
+            this._drawBgHospital(ctx, sx, baseY, item.w, item.h, time, powerRatio, item.label);
+          } else if (item.kind === "emergency") {
+            this._drawBgEmergencyCentre(ctx, sx, baseY, item.w, item.h, time, powerRatio, item.label);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    _drawBgPowerStation(ctx, x, baseY, w, h, time, powerRatio, label) {
+      const powered = powerRatio > 0.35;
+
+      // Tall industrial smokestack behind turbine hall
+      const stackX = x + w * 0.82;
+      const stackH = h * 1.12;
+      ctx.fillStyle = "#101e31";
+      ctx.beginPath();
+      ctx.moveTo(stackX - 16, baseY);
+      ctx.lineTo(stackX - 9, baseY - stackH);
+      ctx.lineTo(stackX + 9, baseY - stackH);
+      ctx.lineTo(stackX + 16, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 77, 109, 0.5)";
+      ctx.fillRect(stackX - 10, baseY - stackH + 10, 20, 7);
+      ctx.fillRect(stackX - 11, baseY - stackH + 26, 22, 6);
+      const beacon = Math.sin(time * 3.4 + x) > 0;
+      ctx.fillStyle = beacon ? "#ff4d6d" : "rgba(255, 77, 109, 0.2)";
+      ctx.beginPath();
+      ctx.arc(stackX, baseY - stackH - 4, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Twin hyperbolic cooling towers
+      for (let i = 0; i < 2; i++) {
+        const tx = x + w * (0.22 + i * 0.32);
+        const tw = w * 0.26;
+        const th = h * 0.9;
+        ctx.fillStyle = "#132338";
         ctx.beginPath();
-        ctx.moveTo(tx - 38, H);
-        ctx.quadraticCurveTo(tx - 22, H - 110, tx - 24, H - 185);
-        ctx.lineTo(tx + 24, H - 185);
-        ctx.quadraticCurveTo(tx + 22, H - 110, tx + 38, H);
+        ctx.moveTo(tx - tw * 0.58, baseY);
+        ctx.quadraticCurveTo(tx - tw * 0.32, baseY - th * 0.55, tx - tw * 0.36, baseY - th);
+        ctx.lineTo(tx + tw * 0.36, baseY - th);
+        ctx.quadraticCurveTo(tx + tw * 0.32, baseY - th * 0.55, tx + tw * 0.58, baseY);
         ctx.closePath();
         ctx.fill();
-        // Faint drifting steam
-        for (let s = 0; s < 3; s++) {
-          const prog = (time * 0.18 + s * 0.33 + ox * 0.01) % 1;
-          ctx.fillStyle = `rgba(195, 222, 245, ${(0.07 * (1 - prog)).toFixed(3)})`;
+        ctx.strokeStyle = "rgba(120, 170, 215, 0.14)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Top warning rim
+        ctx.fillStyle = powered ? "rgba(56, 217, 255, 0.45)" : "rgba(255, 190, 46, 0.35)";
+        ctx.fillRect(tx - tw * 0.35, baseY - th + 8, tw * 0.7, 5);
+
+        // Multi-puff rising steam
+        const puffs = powered ? 4 : 2;
+        for (let p = 0; p < puffs; p++) {
+          const prog = (time * 0.22 + p / puffs + i * 0.3) % 1;
+          ctx.fillStyle = `rgba(195, 222, 245, ${((powered ? 0.15 : 0.08) * (1 - prog)).toFixed(3)})`;
           ctx.beginPath();
-          ctx.arc(tx + prog * 34, H - 192 - prog * 58, 16 + prog * 26, 0, Math.PI * 2);
+          ctx.arc(tx + prog * 34 + Math.sin(prog * 6) * 5, baseY - th - 12 - prog * 54, 14 + prog * 24, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.fillStyle = "rgba(10, 22, 38, 0.72)";
       }
+
+      // Main turbine hall
+      const hallH = h * 0.44;
+      const hallY = baseY - hallH;
+      ctx.fillStyle = "#0f1e31";
+      ctx.fillRect(x, hallY, w * 0.9, hallH);
+      ctx.fillStyle = "#223b59";
+      ctx.fillRect(x, hallY, w * 0.9, 6);
+
+      // Lit industrial windows inside turbine hall
+      const winColor = powered ? "rgba(56, 217, 255, 0.5)" : "rgba(255, 175, 65, 0.28)";
+      for (let wx = x + 14; wx < x + w * 0.84; wx += 26) {
+        ctx.fillStyle = winColor;
+        ctx.fillRect(wx, hallY + 18, 16, 24);
+      }
+
+      // High-voltage roof busbar rack
+      ctx.strokeStyle = "rgba(130, 180, 225, 0.28)";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(x + w * 0.06, hallY - 22, w * 0.32, 22);
+
+      // Subtle architectural sign
+      ctx.font = "700 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = powered ? "rgba(120, 232, 255, 0.8)" : "rgba(255, 190, 80, 0.62)";
+      ctx.fillText(label, x + w * 0.45, hallY - 6);
+    }
+
+    _drawBgHospital(ctx, x, baseY, w, h, time, powerRatio, label) {
+      const powered = powerRatio > 0.2;
+      const wingW = w * 0.24;
+      const sideH = h * 0.62;
+      const centerX = x + wingW;
+      const centerW = w - wingW * 2;
+      const topY = baseY - h;
+
+      // Side wings
+      ctx.fillStyle = "#0e1d30";
+      ctx.fillRect(x, baseY - sideH, wingW + 2, sideH);
+      ctx.fillRect(x + w - wingW - 2, baseY - sideH, wingW + 2, sideH);
+
+      // Central medical tower
+      ctx.fillStyle = powered ? "#172d47" : "#102034";
+      ctx.fillRect(centerX, topY, centerW, h);
+      ctx.strokeStyle = powered ? "rgba(210, 240, 255, 0.26)" : "rgba(140, 170, 200, 0.14)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(centerX, topY, centerW, h);
+
+      // Rooftop Helipad deck + blinking corner beacons
+      ctx.fillStyle = "#1f3652";
+      ctx.fillRect(centerX + 10, topY - 8, centerW - 20, 8);
+      ctx.font = "800 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = powered ? "#ffbe2e" : "rgba(255, 190, 46, 0.45)";
+      ctx.fillText("H", centerX + centerW * 0.5, topY - 12);
+      const padBlink = Math.sin(time * 5 + x) > 0;
+      ctx.fillStyle = padBlink ? "#38ef7d" : "rgba(56, 239, 125, 0.2)";
+      ctx.beginPath();
+      ctx.arc(centerX + 12, topY - 10, 2.5, 0, Math.PI * 2);
+      ctx.arc(centerX + centerW - 12, topY - 10, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Prominent red/white Emergency Medical Cross emblem
+      const crossX = centerX + centerW * 0.5;
+      const crossY = topY + 38;
+      const pulse = Math.sin(time * 4.2 + x) > -0.15;
+      ctx.save();
+      ctx.fillStyle = powered ? "rgba(245, 252, 255, 0.92)" : "rgba(220, 235, 245, 0.34)";
+      ctx.beginPath();
+      ctx.arc(crossX, crossY, 19, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = "#ff3b5c";
+      ctx.shadowBlur = powered ? 14 : pulse ? 8 : 0;
+      ctx.fillStyle = powered || pulse ? "#ff3b5c" : "#6c1f2e";
+      ctx.fillRect(crossX - 4.5, crossY - 12, 9, 24);
+      ctx.fillRect(crossX - 12, crossY - 4.5, 24, 9);
       ctx.restore();
 
-      ctx.strokeStyle = powerRatio > 0.5 ? "rgba(56, 217, 255, 0.2)" : "rgba(56, 217, 255, 0.1)";
+      // Central ward windows
+      const cols = Math.max(3, Math.floor((centerW - 22) / 22));
+      const rows = Math.max(4, Math.floor((h - 90) / 24));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = centerX + 13 + c * 22;
+          const wy = topY + 72 + r * 24;
+          if (powered) {
+            ctx.fillStyle = (r + c) % 3 === 0 ? "rgba(255, 232, 165, 0.65)" : "rgba(170, 235, 255, 0.55)";
+          } else {
+            ctx.fillStyle = r % 2 === 0 && c === 1 ? "rgba(255, 92, 118, 0.35)" : "rgba(15, 28, 45, 0.5)";
+          }
+          ctx.fillRect(wx, wy, 13, 13);
+        }
+      }
+
+      // Wing windows
+      for (const sideX of [x + 10, x + w - wingW + 10]) {
+        for (let r = 0; r < 4; r++) {
+          ctx.fillStyle = powered ? "rgba(190, 238, 255, 0.44)" : "rgba(20, 36, 56, 0.48)";
+          ctx.fillRect(sideX, baseY - sideH + 18 + r * 26, wingW - 20, 12);
+        }
+      }
+
+      // Ground-level Emergency Ambulance Bay awning
+      ctx.fillStyle = powered ? "rgba(56, 239, 125, 0.6)" : "rgba(255, 65, 95, 0.55)";
+      ctx.fillRect(centerX + 8, baseY - 22, centerW - 16, 4);
+
+      ctx.font = "800 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = powered ? "rgba(255, 130, 152, 0.9)" : "rgba(255, 115, 135, 0.6)";
+      ctx.fillText(label, crossX, topY - 22);
+    }
+
+    _drawBgEmergencyCentre(ctx, x, baseY, w, h, time, powerRatio, label) {
+      const powered = powerRatio > 0.2;
+      const topY = baseY - h;
+      const cx = x + w * 0.5;
+
+      // Dispatch antenna mast
+      ctx.strokeStyle = "rgba(140, 190, 235, 0.32)";
       ctx.lineWidth = 2;
-      const towerSpan = 420;
-      const startIdx = Math.floor((camera.x * 0.35 - 200) / towerSpan);
-      for (let i = startIdx; i < startIdx + 6; i++) {
-        const tx = i * towerSpan - camera.x * 0.35;
-        const baseY = H - 20;
+      ctx.beginPath();
+      ctx.moveTo(cx - 14, topY);
+      ctx.lineTo(cx, topY - 58);
+      ctx.lineTo(cx + 14, topY);
+      ctx.stroke();
+
+      // Radio signal pulses
+      if (powered) {
+        for (let r = 0; r < 2; r++) {
+          const prog = (time * 0.8 + r * 0.5) % 1;
+          ctx.strokeStyle = `rgba(56, 217, 255, ${(0.45 * (1 - prog)).toFixed(3)})`;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(cx, topY - 58, 8 + prog * 34, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Main command headquarters block
+      ctx.fillStyle = powered ? "#17253d" : "#10192b";
+      ctx.fillRect(x, topY, w, h);
+      ctx.strokeStyle = powered ? "rgba(255, 190, 46, 0.35)" : "rgba(140, 165, 200, 0.14)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, topY, w, h);
+
+      // Alternating red & blue emergency light bar on roofline
+      const swap = Math.sin(time * 8 + x) > 0;
+      ctx.fillStyle = swap ? "#ff3b5c" : "#38aaff";
+      ctx.fillRect(cx - 32, topY - 8, 28, 7);
+      ctx.fillStyle = swap ? "#38aaff" : "#ff3b5c";
+      ctx.fillRect(cx + 4, topY - 8, 28, 7);
+
+      // Hazard accent band
+      ctx.fillStyle = powered ? "rgba(255, 77, 109, 0.72)" : "rgba(255, 77, 109, 0.32)";
+      ctx.fillRect(x, topY + 18, w, 7);
+
+      // Command floor observation windows
+      for (let wx = x + 16; wx < x + w - 24; wx += 30) {
+        ctx.fillStyle = powered ? "rgba(56, 217, 255, 0.5)" : "rgba(255, 183, 3, 0.2)";
+        ctx.fillRect(wx, topY + 38, 20, 18);
+      }
+
+      // Triple rescue vehicle garage bays
+      const bayCount = 3;
+      const bayW = (w - 36) / bayCount;
+      for (let i = 0; i < bayCount; i++) {
+        const bx = x + 12 + i * (bayW + 6);
+        const by = baseY - 58;
+        ctx.fillStyle = "#0a1322";
+        ctx.fillRect(bx, by, bayW, 58);
+        ctx.strokeStyle = "rgba(255, 190, 46, 0.35)";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(bx, by, bayW, 58);
+        // Subtle shutter slats
+        ctx.fillStyle = "rgba(155, 185, 215, 0.12)";
+        for (let sy = by + 10; sy < baseY; sy += 12) {
+          ctx.fillRect(bx + 3, sy, bayW - 6, 2);
+        }
+      }
+
+      ctx.font = "800 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = powered ? "rgba(255, 210, 96, 0.88)" : "rgba(255, 185, 75, 0.58)";
+      ctx.fillText(label, cx, topY - 14);
+    }
+
+    _drawTransmissionLines(ctx, W, baseY, scrollX, time, powerRatio) {
+      const span = 390;
+      const startIdx = Math.floor((scrollX - 180) / span);
+      const endIdx = startIdx + Math.ceil(W / span) + 3;
+      const towerH = 265;
+      const armOffsets = [
+        { dy: -towerH + 34, halfW: 34, sag: 34 },
+        { dy: -towerH + 86, halfW: 48, sag: 40 },
+        { dy: -towerH + 138, halfW: 40, sag: 32 },
+      ];
+
+      ctx.save();
+
+      // 1. Draw continuous sagging catenary power lines between towers
+      for (let i = startIdx; i < endIdx; i++) {
+        const x1 = i * span - scrollX;
+        const x2 = (i + 1) * span - scrollX;
+
+        for (const arm of armOffsets) {
+          for (const side of [-1, 1]) {
+            const px1 = x1 + side * arm.halfW;
+            const py1 = baseY + arm.dy + 12;
+            const px2 = x2 + side * arm.halfW;
+            const py2 = baseY + arm.dy + 12;
+            const midX = (px1 + px2) * 0.5;
+            const midY = (py1 + py2) * 0.5 + arm.sag;
+
+            // Main wire
+            ctx.strokeStyle = powerRatio > 0
+              ? `rgba(72, 205, 255, ${(0.22 + powerRatio * 0.34).toFixed(2)})`
+              : "rgba(110, 148, 186, 0.24)";
+            ctx.lineWidth = powerRatio > 0 ? 1.8 : 1.3;
+            ctx.beginPath();
+            ctx.moveTo(px1, py1);
+            ctx.quadraticCurveTo(midX, midY, px2, py2);
+            ctx.stroke();
+
+            // Traveling energy pulses along wires once power begins restoring
+            if (powerRatio > 0) {
+              const pulseT = (time * (0.42 + powerRatio * 0.38) + i * 0.27 + (side > 0 ? 0.5 : 0)) % 1;
+              const inv = 1 - pulseT;
+              const qx = inv * inv * px1 + 2 * inv * pulseT * midX + pulseT * pulseT * px2;
+              const qy = inv * inv * py1 + 2 * inv * pulseT * midY + pulseT * pulseT * py2;
+              ctx.fillStyle = "rgba(180, 248, 255, 0.85)";
+              ctx.beginPath();
+              ctx.arc(qx, qy, 2.6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+
+      // 2. Draw steel lattice transmission pylons
+      for (let i = startIdx; i <= endIdx; i++) {
+        const tx = i * span - scrollX;
+        const topY = baseY - towerH;
+
+        ctx.strokeStyle = "rgba(95, 140, 186, 0.34)";
+        ctx.lineWidth = 2;
+
+        // Outer tapered legs
         ctx.beginPath();
-        ctx.moveTo(tx - 24, baseY);
-        ctx.lineTo(tx, baseY - 210);
-        ctx.lineTo(tx + 24, baseY);
-        ctx.moveTo(tx - 34, baseY - 165);
-        ctx.lineTo(tx + 34, baseY - 165);
-        ctx.moveTo(tx - 22, baseY - 120);
-        ctx.lineTo(tx + 22, baseY - 120);
+        ctx.moveTo(tx - 30, baseY);
+        ctx.lineTo(tx - 9, topY + 24);
+        ctx.lineTo(tx, topY);
+        ctx.lineTo(tx + 9, topY + 24);
+        ctx.lineTo(tx + 30, baseY);
         ctx.stroke();
 
-        // Faint drooping power cable between towers
-        ctx.beginPath();
-        ctx.moveTo(tx + 34, baseY - 165);
-        ctx.quadraticCurveTo(tx + towerSpan * 0.5, baseY - 115, tx + towerSpan - 34, baseY - 165);
-        ctx.stroke();
+        // Horizontal struts & diagonal X-bracing
+        ctx.lineWidth = 1.2;
+        const levels = 6;
+        for (let lv = 0; lv < levels; lv++) {
+          const t0 = lv / levels;
+          const t1 = (lv + 1) / levels;
+          const y0 = baseY - t0 * (towerH - 24);
+          const y1 = baseY - t1 * (towerH - 24);
+          const hw0 = 30 - t0 * 21;
+          const hw1 = 30 - t1 * 21;
+          ctx.beginPath();
+          ctx.moveTo(tx - hw0, y0);
+          ctx.lineTo(tx + hw0, y0);
+          ctx.moveTo(tx - hw0, y0);
+          ctx.lineTo(tx + hw1, y1);
+          ctx.moveTo(tx + hw0, y0);
+          ctx.lineTo(tx - hw1, y1);
+          ctx.stroke();
+        }
+
+        // Cross-arms + hanging ceramic insulators
+        for (const arm of armOffsets) {
+          const ay = baseY + arm.dy;
+          ctx.strokeStyle = "rgba(110, 160, 206, 0.38)";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(tx - arm.halfW, ay);
+          ctx.lineTo(tx + arm.halfW, ay);
+          ctx.stroke();
+
+          for (const side of [-1, 1]) {
+            const ix = tx + side * arm.halfW;
+            ctx.fillStyle = powerRatio > 0 ? "#8ef4ff" : "#5e7f9e";
+            ctx.fillRect(ix - 2, ay, 4, 12);
+          }
+        }
       }
+      ctx.restore();
+    }
+
+    _drawCityRoad(ctx, W, H, roadTopY, scrollX, time, powerRatio) {
+      const roadH = 44;
+      const deckBottom = roadTopY + roadH;
+
+      ctx.save();
+      // Viaduct concrete pillars supporting the elevated city road
+      const pillarSpan = 160;
+      const startP = Math.floor((scrollX - 60) / pillarSpan);
+      ctx.fillStyle = "#0d1a2c";
+      for (let i = startP; i < startP + Math.ceil(W / pillarSpan) + 2; i++) {
+        const px = i * pillarSpan - scrollX;
+        ctx.fillRect(px, deckBottom, 22, H - deckBottom);
+      }
+
+      // Highway dark asphalt surface
+      const roadGrad = ctx.createLinearGradient(0, roadTopY, 0, deckBottom);
+      roadGrad.addColorStop(0, "#1d2939");
+      roadGrad.addColorStop(0.5, "#111a26");
+      roadGrad.addColorStop(1, "#0b121c");
+      ctx.fillStyle = roadGrad;
+      ctx.fillRect(0, roadTopY, W, roadH);
+
+      // Guardrail curb top & bottom trim
+      ctx.fillStyle = "#364c66";
+      ctx.fillRect(0, roadTopY, W, 3);
+      ctx.fillRect(0, deckBottom - 4, W, 5);
+
+      // Dashed amber center lane markings
+      const dashSpan = 64;
+      const dashOffset = ((scrollX % dashSpan) + dashSpan) % dashSpan;
+      ctx.fillStyle = powerRatio > 0.25 ? "rgba(255, 200, 72, 0.65)" : "rgba(255, 190, 70, 0.36)";
+      for (let dx = -dashOffset; dx < W + dashSpan; dx += dashSpan) {
+        ctx.fillRect(dx, roadTopY + roadH * 0.5 - 1.5, 32, 3);
+      }
+
+      // Highway streetlamps along top guardrail
+      const lampSpan = 220;
+      const startL = Math.floor((scrollX - 80) / lampSpan);
+      for (let i = startL; i < startL + Math.ceil(W / lampSpan) + 2; i++) {
+        const lx = i * lampSpan - scrollX;
+        const lit = powerRatio > 0.1 || Math.sin(time * 12 + i * 2.1) > 0.65;
+        ctx.strokeStyle = "#344e6e";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(lx, roadTopY);
+        ctx.lineTo(lx, roadTopY - 34);
+        ctx.lineTo(lx + 12, roadTopY - 34);
+        ctx.stroke();
+
+        ctx.fillStyle = lit ? "#ffe89e" : "#3a5068";
+        ctx.fillRect(lx + 9, roadTopY - 35, 8, 3);
+
+        if (lit) {
+          const cone = ctx.createLinearGradient(lx + 13, roadTopY - 32, lx + 13, deckBottom);
+          cone.addColorStop(0, powerRatio > 0.25 ? "rgba(255, 224, 130, 0.25)" : "rgba(255, 210, 120, 0.12)");
+          cone.addColorStop(1, "rgba(255, 224, 130, 0)");
+          ctx.fillStyle = cone;
+          ctx.beginPath();
+          ctx.moveTo(lx + 8, roadTopY - 32);
+          ctx.lineTo(lx + 18, roadTopY - 32);
+          ctx.lineTo(lx + 38, roadTopY + roadH * 0.7);
+          ctx.lineTo(lx - 12, roadTopY + roadH * 0.7);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // Animated traffic & emergency vehicles (ambulances, fire trucks, utility vans, cars)
+      const wrapW = W + 520;
+      for (const v of this.bgVehicles) {
+        const rawX = v.offset + time * v.speed - scrollX * 0.35;
+        const vx = ((rawX % wrapW) + wrapW) % wrapW - 220;
+        const dir = v.speed >= 0 ? 1 : -1;
+        const vy = v.lane === 0 ? roadTopY + 12 : roadTopY + 25;
+
+        ctx.save();
+        ctx.translate(vx, vy);
+        if (dir < 0) ctx.scale(-1, 1);
+
+        if (v.type === "ambulance") {
+          ctx.fillStyle = "#e8f2fc";
+          ctx.fillRect(-16, -9, 32, 12);
+          ctx.fillStyle = "#ff3b5c";
+          ctx.fillRect(-16, -3, 32, 3);
+          const strobe = Math.sin(time * 14 + v.offset) > 0;
+          ctx.fillStyle = strobe ? "#ff3b5c" : "#38d9ff";
+          ctx.fillRect(-2, -12, 7, 3);
+        } else if (v.type === "fire") {
+          ctx.fillStyle = "#d93654";
+          ctx.fillRect(-20, -10, 40, 13);
+          ctx.fillStyle = "#ffbe2e";
+          ctx.fillRect(-18, -5, 36, 2);
+          const strobe = Math.sin(time * 13 + v.offset) > 0;
+          ctx.fillStyle = strobe ? "#ff3b5c" : "#38aaff";
+          ctx.fillRect(6, -13, 8, 3);
+        } else if (v.type === "utility") {
+          ctx.fillStyle = "#f4b429";
+          ctx.fillRect(-16, -9, 32, 12);
+          ctx.fillStyle = "#22344c";
+          ctx.fillRect(4, -7, 9, 5);
+          ctx.fillStyle = Math.sin(time * 10 + v.offset) > 0 ? "#ffe066" : "#805500";
+          ctx.fillRect(-4, -12, 6, 3);
+        } else {
+          ctx.fillStyle = "#2c4666";
+          ctx.fillRect(-11, -6, 22, 8);
+          ctx.fillRect(-6, -10, 12, 5);
+        }
+
+        // Headlight cone & red taillight
+        const frontX = v.type === "fire" ? 20 : v.type === "car" ? 11 : 16;
+        const backX = -frontX;
+        const beam = ctx.createLinearGradient(frontX, -1, frontX + 42, -1);
+        beam.addColorStop(0, "rgba(255, 240, 185, 0.42)");
+        beam.addColorStop(1, "rgba(255, 240, 185, 0)");
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(frontX, -4);
+        ctx.lineTo(frontX + 42, -9);
+        ctx.lineTo(frontX + 42, 5);
+        ctx.lineTo(frontX, 2);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = "#ff4d6d";
+        ctx.fillRect(backX - 2, -4, 3, 4);
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     _drawLandmarks(ctx, level, time, powerRatio) {
