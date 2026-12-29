@@ -1079,11 +1079,17 @@ window.PowerRescue = window.PowerRescue || {};
 
       if (this.level.winOnPower && grid.sourceOnline && grid.allPathsConnected && grid.allFacilitiesPowered && allRelays && allJunctions) {
         this.exitUnlocked = true;
-        this.bannerText = "ELECTRICITY RESTORED TO CRITICAL FACILITY — SECTOR COMPLETE!";
+        this.bannerText = "ELECTRICITY RESTORED TO ALL CRITICAL FACILITIES — SECTOR COMPLETE!";
         this.bannerTimer = 3.0;
         this.sound.playGateOpen();
         this.winDelayTimer = 0.9;
         return;
+      }
+
+      if (grid.totalFacilities > 1 && grid.poweredFacilities > 0 && !grid.allFacilitiesPowered) {
+        const remaining = grid.facilityStates.filter((f) => !f.energized).map((f) => f.label).join(", ");
+        this.bannerText = `FACILITIES ONLINE (${grid.poweredFacilities}/${grid.totalFacilities}) — POWER ${remaining} SIMULTANEOUSLY!`;
+        this.bannerTimer = 3.2;
       }
 
       if (grid.sourceOnline && grid.allPathsConnected && grid.allFacilitiesPowered && allRelays && allJunctions && allSurvivors) {
