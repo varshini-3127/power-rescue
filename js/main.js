@@ -2,8 +2,24 @@
   "use strict";
 
   const canvas = document.getElementById("game-canvas");
-  const quickControls = document.getElementById("quick-controls");
+  const gameHud = document.getElementById("game-hud");
   const touchControls = document.getElementById("touch-controls");
+
+  const hud = {
+    level: document.getElementById("hud-level"),
+    hp: document.getElementById("hud-hp"),
+    arcFill: document.getElementById("hud-arc-fill"),
+    statusPod: document.getElementById("hud-status-pod"),
+    statusDot: document.getElementById("hud-status-dot"),
+    statusText: document.getElementById("hud-status-text"),
+    statusPct: document.getElementById("hud-status-pct"),
+    gridFill: document.getElementById("hud-grid-fill"),
+    cells: document.getElementById("hud-cells"),
+    relays: document.getElementById("hud-relays"),
+    rescue: document.getElementById("hud-rescue"),
+    score: document.getElementById("hud-score"),
+    timer: document.getElementById("hud-timer"),
+  };
 
   const screens = {
     menu: document.getElementById("screen-menu"),
@@ -80,9 +96,56 @@
       renderSectorCards();
     },
 
+    onHudUpdate(data) {
+      const pct = Math.round((data.poweredRelays / Math.max(1, data.totalRelays)) * 100);
+      hud.level.textContent = `${data.levelCode} · ${data.levelName.toUpperCase()}`;
+
+      // HP shield pips
+      const pips = hud.hp.children;
+      for (let i = 0; i < pips.length; i++) {
+        pips[i].classList.toggle("active", i < data.health);
+      }
+
+      // Arc Dash gauge
+      const arcPct = Math.max(0, Math.min(100, Math.round(data.dashReadyRatio * 100)));
+      hud.arcFill.style.width = `${arcPct}%`;
+      hud.arcFill.classList.toggle("recharging", arcPct < 100);
+
+      // Electricity restoration status
+      hud.statusPct.textContent = `${pct}%`;
+      hud.gridFill.style.width = `${pct}%`;
+      const online = pct >= 100;
+      hud.statusPod.classList.toggle("status-online", online);
+      hud.statusDot.className = `status-dot ${online ? "dot-online" : pct > 0 ? "dot-partial" : "dot-offline"}`;
+      if (data.exitUnlocked) {
+        hud.statusText.textContent = "RESCUE OPEN";
+        hud.statusText.style.color = "#38ef7d";
+      } else if (online) {
+        hud.statusText.textContent = "GRID ONLINE";
+        hud.statusText.style.color = "#38ef7d";
+      } else if (pct > 0) {
+        hud.statusText.textContent = "RESTORING";
+        hud.statusText.style.color = "#ffbe2e";
+      } else {
+        hud.statusText.textContent = "BLACKOUT";
+        hud.statusText.style.color = "#ff7b93";
+      }
+
+      // Counters
+      hud.cells.textContent = String(data.cellsCarried);
+      hud.relays.textContent = `${data.poweredRelays}/${data.totalRelays}`;
+      hud.relays.className = data.poweredRelays === data.totalRelays ? "c-green" : "c-gold";
+      hud.rescue.textContent = `${data.rescuedSurvivors}/${data.totalSurvivors}`;
+      hud.rescue.className = data.rescuedSurvivors === data.totalSurvivors ? "c-green" : "c-amber";
+
+      // Score & timer
+      hud.score.textContent = String(data.score);
+      hud.timer.textContent = formatTime(data.elapsed);
+    },
+
     onStateChange(mode, payload = {}) {
       const playing = mode === "playing";
-      quickControls.classList.toggle("hidden", !(playing || mode === "paused"));
+      gameHud.classList.toggle("hidden", !(playing || mode === "paused"));
       touchControls.classList.toggle("hidden", !(playing && isTouchDevice));
 
       if (mode === "menu") {

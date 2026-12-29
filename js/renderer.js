@@ -136,10 +136,10 @@ window.PowerRescue = window.PowerRescue || {};
       this._drawRain(ctx, W, H, time);
       this._drawLightingOverlay(ctx, W, H, theme, powerRatio, state.damageFlash);
 
-      // 16. Off-screen objective indicators + sleek HUD during active play
+      // 16. Off-screen objective indicators + toast banner (HUD is crisp HTML/CSS overlay)
       if (state.mode === "playing" || state.mode === "paused") {
         this._drawObjectivePointers(ctx, W, H, state);
-        this._drawHUD(ctx, W, H, state, powerRatio);
+        this._drawBanner(ctx, W, H, state);
       }
 
       ctx.restore();
@@ -2021,115 +2021,24 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
-    _drawHUD(ctx, W, H, state, powerRatio) {
-      const level = state.level;
-      const powered = level.relays.filter((r) => r.powered).length;
-      const rescued = level.survivors.filter((s) => s.rescued).length;
-
+    _drawBanner(ctx, W, H, state) {
+      if (!(state.bannerTimer > 0 && state.bannerText)) return;
       ctx.save();
-      // Left status pill
-      ctx.fillStyle = "rgba(6, 15, 29, 0.76)";
-      ctx.strokeStyle = "rgba(56, 217, 255, 0.32)";
+      const a = Math.min(1, state.bannerTimer * 1.4);
+      ctx.globalAlpha = a;
+      ctx.font = "700 13px Segoe UI, sans-serif";
+      const tw = Math.min(W - 80, Math.max(380, ctx.measureText(state.bannerText).width + 44));
+      ctx.fillStyle = "rgba(6, 15, 29, 0.86)";
+      ctx.strokeStyle = state.exitUnlocked ? "#38ef7d" : "#38d9ff";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(16, 14, 344, 58, 12);
+      ctx.roundRect(W * 0.5 - tw * 0.5, H - 84, tw, 36, 18);
       ctx.fill();
       ctx.stroke();
 
-      // Health shield pips
-      for (let i = 0; i < state.player.maxHealth; i++) {
-        const px = 30 + i * 24;
-        const py = 27;
-        const alive = i < state.player.health;
-        ctx.fillStyle = alive ? "#38ef7d" : "rgba(255, 255, 255, 0.14)";
-        ctx.beginPath();
-        ctx.roundRect(px, py, 18, 12, 4);
-        ctx.fill();
-      }
-
-      // Dash meter under HP
-      const dashPct = Math.max(0, Math.min(1, state.dashReadyRatio));
-      ctx.fillStyle = "rgba(255, 255, 255, 0.12)";
-      ctx.fillRect(30, 48, 66, 6);
-      ctx.fillStyle = dashPct >= 1 ? "#38d9ff" : "#ffbe2e";
-      ctx.fillRect(30, 48, 66 * dashPct, 6);
-      ctx.font = "700 9px Segoe UI, sans-serif";
-      ctx.fillStyle = "#8ea9c4";
-      ctx.textAlign = "left";
-      ctx.fillText("ARC", 102, 54);
-
-      // Objective counters inside left pill
-      const drawCounter = (x, label, value, color) => {
-        ctx.font = "700 10px Segoe UI, sans-serif";
-        ctx.fillStyle = "#8ea9c4";
-        ctx.fillText(label, x, 31);
-        ctx.font = "800 16px Segoe UI, sans-serif";
-        ctx.fillStyle = color;
-        ctx.fillText(value, x, 52);
-      };
-
-      drawCounter(142, "CELLS", `${state.cellsCarried}`, "#38d9ff");
-      drawCounter(202, "RELAYS", `${powered}/${level.relays.length}`, powered === level.relays.length ? "#38ef7d" : "#ffbe2e");
-      drawCounter(274, "RESCUE", `${rescued}/${level.survivors.length}`, rescued === level.survivors.length ? "#38ef7d" : "#ff9a36");
-
-      // Center sector pill + grid progress bar
-      ctx.fillStyle = "rgba(6, 15, 29, 0.72)";
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.beginPath();
-      ctx.roundRect(W * 0.5 - 120, 14, 240, 48, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.font = "800 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillStyle = state.exitUnlocked ? "#38ef7d" : "#e9f5ff";
-      const gridPct = Math.round(powerRatio * 100);
-      ctx.fillText(`${level.code} · GRID ${gridPct}%`, W * 0.5, 33);
-
-      // Progress bar
-      ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
-      ctx.fillRect(W * 0.5 - 88, 44, 176, 5);
-      ctx.fillStyle = state.exitUnlocked ? "#38ef7d" : "#38d9ff";
-      ctx.fillRect(W * 0.5 - 88, 44, 176 * powerRatio, 5);
-
-      // Score & timer pill (shifted left of quick icon buttons)
-      ctx.fillStyle = "rgba(6, 15, 29, 0.76)";
-      ctx.strokeStyle = "rgba(255, 190, 46, 0.3)";
-      ctx.beginPath();
-      ctx.roundRect(W - 322, 14, 168, 48, 12);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.textAlign = "left";
-      ctx.font = "700 10px Segoe UI, sans-serif";
-      ctx.fillStyle = "#8ea9c4";
-      ctx.fillText("SCORE", W - 306, 30);
-      ctx.fillText("TIME", W - 216, 30);
-
-      ctx.font = "800 16px Segoe UI, sans-serif";
-      ctx.fillStyle = "#ffbe2e";
-      ctx.fillText(`${state.score}`, W - 306, 49);
-      ctx.fillStyle = "#e9f5ff";
-      ctx.fillText(this._formatTime(state.elapsed), W - 216, 49);
-
-      // Brief hint banner at sector start or when exit unlocks
-      if (state.bannerTimer > 0 && state.bannerText) {
-        const a = Math.min(1, state.bannerTimer * 1.4);
-        ctx.globalAlpha = a;
-        ctx.fillStyle = "rgba(6, 15, 29, 0.82)";
-        ctx.strokeStyle = state.exitUnlocked ? "#38ef7d" : "#38d9ff";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(W * 0.5 - 240, H - 64, 480, 38, 19);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.font = "700 13px Segoe UI, sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#f0f8ff";
-        ctx.fillText(state.bannerText, W * 0.5, H - 40);
-      }
-
+      ctx.fillStyle = "#f0f8ff";
+      ctx.fillText(state.bannerText, W * 0.5, H - 62);
       ctx.restore();
     }
 

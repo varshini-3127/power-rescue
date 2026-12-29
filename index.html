@@ -11,11 +11,79 @@
     <div id="game-shell">
       <canvas id="game-canvas" width="1280" height="720" aria-label="Power Rescue game canvas"></canvas>
 
-      <!-- Minimal top-right quick utility bar during play -->
-      <div id="quick-controls" class="quick-controls hidden">
-        <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
-        <button id="btn-restart-quick" class="icon-btn" type="button" title="Restart Sector (R)" aria-label="Restart Sector">↻</button>
-        <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+      <!-- Active Gameplay HUD -->
+      <div id="game-hud" class="game-hud hidden" aria-live="polite">
+        <div class="hud-top">
+          <!-- Brand Title + Current Level + Vitals -->
+          <div class="hud-pod hud-brand">
+            <div class="hud-title-row">
+              <span class="hud-bolt" aria-hidden="true">⚡</span>
+              <span class="hud-title"><span class="t-power">POWER</span> <span class="t-rescue">RESCUE</span></span>
+              <span class="hud-level" id="hud-level">SECTOR 01 · CITY GRID</span>
+            </div>
+            <div class="hud-vitals">
+              <div class="hud-hp" id="hud-hp" aria-label="Shield health">
+                <span class="hp-pip active"></span>
+                <span class="hp-pip active"></span>
+                <span class="hp-pip active"></span>
+              </div>
+              <div class="hud-arc">
+                <span class="hud-mini-label">ARC</span>
+                <div class="hud-bar hud-bar-sm"><div class="hud-bar-fill hud-arc-fill" id="hud-arc-fill"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Electricity Status & Objective Counters -->
+          <div class="hud-pod hud-grid-status" id="hud-status-pod">
+            <div class="hud-status-head">
+              <span class="status-dot dot-offline" id="hud-status-dot"></span>
+              <span class="hud-status-text" id="hud-status-text">BLACKOUT</span>
+              <span class="hud-status-pct" id="hud-status-pct">0%</span>
+            </div>
+            <div class="hud-bar hud-bar-grid">
+              <div class="hud-bar-fill hud-grid-fill" id="hud-grid-fill"></div>
+            </div>
+            <div class="hud-objectives">
+              <span class="obj-chip"><span class="obj-k">CELLS</span> <strong id="hud-cells" class="c-cyan">0</strong></span>
+              <span class="obj-chip"><span class="obj-k">RELAYS</span> <strong id="hud-relays" class="c-gold">0/2</strong></span>
+              <span class="obj-chip"><span class="obj-k">RESCUE</span> <strong id="hud-rescue" class="c-amber">0/3</strong></span>
+            </div>
+          </div>
+
+          <!-- Score, Timer & Quick Utility Buttons -->
+          <div class="hud-pod hud-metrics">
+            <div class="metric-block">
+              <span class="hud-mini-label">SCORE</span>
+              <span class="metric-val val-gold" id="hud-score">0</span>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-block">
+              <span class="hud-mini-label">TIME</span>
+              <span class="metric-val" id="hud-timer">0:00</span>
+            </div>
+            <div class="hud-actions">
+              <button id="btn-mute" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+              <button id="btn-restart-quick" class="icon-btn" type="button" title="Restart Sector (R)" aria-label="Restart Sector">↻</button>
+              <button id="btn-pause" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause">⏸</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Instructions Bar -->
+        <div class="hud-instructions" id="hud-instructions">
+          <span class="inst-item"><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+          <span class="inst-sep">·</span>
+          <span class="inst-item"><kbd>W</kbd>/<kbd>Space</kbd> Jump</span>
+          <span class="inst-sep">·</span>
+          <span class="inst-item"><kbd>Shift</kbd>/<kbd>X</kbd> Arc Dash</span>
+          <span class="inst-sep">·</span>
+          <span class="inst-goal">Collect Cells → Power Substations → Rescue Crew → Exit</span>
+          <span class="inst-sep">·</span>
+          <span class="inst-item"><kbd>P</kbd> Pause</span>
+          <span class="inst-item"><kbd>R</kbd> Retry</span>
+          <span class="inst-item"><kbd>M</kbd> Mute</span>
+        </div>
       </div>
 
       <!-- Title / Main Menu Overlay -->

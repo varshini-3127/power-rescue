@@ -209,6 +209,28 @@ window.PowerRescue = window.PowerRescue || {};
         mode: this.mode,
       });
 
+      if (this.ui.onHudUpdate && (this.mode === "playing" || this.mode === "paused")) {
+        const poweredRelays = this.level.relays.filter((r) => r.powered).length;
+        const totalRelays = this.level.relays.length;
+        const rescuedSurvivors = this.level.survivors.filter((s) => s.rescued).length;
+        const totalSurvivors = this.level.survivors.length;
+        this.ui.onHudUpdate({
+          levelCode: this.level.code,
+          levelName: this.level.name,
+          health: this.player.health,
+          maxHealth: this.player.maxHealth,
+          dashReadyRatio: 1 - this.player.dashCooldown / PR.CONFIG.PLAYER.DASH_COOLDOWN,
+          cellsCarried: this.cellsCarried,
+          poweredRelays,
+          totalRelays,
+          rescuedSurvivors,
+          totalSurvivors,
+          exitUnlocked: this.exitUnlocked,
+          score: this.score,
+          elapsed: this.elapsed,
+        });
+      }
+
       this.input.endFrame();
       this.rafId = requestAnimationFrame(this._loop);
     }
