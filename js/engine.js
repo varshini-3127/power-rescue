@@ -974,13 +974,42 @@ window.PowerRescue = window.PowerRescue || {};
       }
     }
 
+    verifyElectricalGrid() {
+      const lvl = this.level;
+      const sourceOnline = !lvl.powerSource || lvl.powerSource.online;
+      const totalPaths = lvl.conduits.length;
+      const connectedPaths = lvl.conduits.filter((c) => c.energized).length;
+
+      const criticalLandmarks = (lvl.landmarks || []).filter(
+        (lm) => lm.kind !== "streetlamp" && (lm.relayId || lm.kind === "power_station")
+      );
+      const facilityStates = criticalLandmarks.map((lm) => ({
+        label: lm.label || lm.kind,
+        kind: lm.kind,
+        energized: Boolean(lm.energized),
+      }));
+      const poweredFacilities = facilityStates.filter((f) => f.energized).length;
+      const totalFacilities = facilityStates.length;
+
+      return {
+        sourceOnline,
+        connectedPaths,
+        totalPaths,
+        poweredFacilities,
+        totalFacilities,
+        allPathsConnected: totalPaths > 0 && connectedPaths === totalPaths,
+        allFacilitiesPowered: totalFacilities > 0 && poweredFacilities === totalFacilities,
+        facilityStates,
+      };
+    }
+
     _checkExitUnlock() {
       if (this.exitUnlocked) return;
-      const sourceReady = !this.level.powerSource || this.level.powerSource.online;
+      const grid = this.verifyElectricalGrid();
       const allRelays = this.level.relays.every((r) => r.powered);
       const allJunctions = !this.level.junctions || this.level.junctions.every((j) => j.connected);
       const allSurvivors = this.level.survivors.every((s) => s.rescued);
-      if (sourceReady && allRelays && allJunctions && allSurvivors) {
+      if (grid.sourceOnline && grid.allPathsConnected && grid.allFacilitiesPowered && allRelays && allJunctions && allSurvivors) {
         this.exitUnlocked = true;
         this.bannerText = "ALL SYSTEMS ONLINE — REACH THE EXTRACTION GATE!";
         this.bannerTimer = 5.0;
