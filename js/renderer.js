@@ -73,9 +73,12 @@ window.PowerRescue = window.PowerRescue || {};
       const theme = level.theme;
       const time = state.time;
 
-      const totalRelays = Math.max(1, level.relays.length);
+      const sourceOnline = !level.powerSource || level.powerSource.online;
+      const totalRelays = level.relays.length;
       const poweredRelays = level.relays.filter((r) => r.powered).length;
-      const powerRatio = poweredRelays / totalRelays;
+      const totalWeight = 1 + totalRelays * 2;
+      const activeWeight = (sourceOnline ? 1 : 0) + poweredRelays * 2;
+      const powerRatio = activeWeight / totalWeight;
 
       ctx.save();
       ctx.clearRect(0, 0, W, H);
@@ -104,6 +107,11 @@ window.PowerRescue = window.PowerRescue || {};
 
       // 6. Extraction gate
       this._drawExitGate(ctx, level, state.exitUnlocked, time);
+
+      // 6.5. Interactive Main Power Station generator / root electricity source
+      if (level.powerSource) {
+        this._drawPowerSource(ctx, level.powerSource, time);
+      }
 
       // 7. Relays
       this._drawRelays(ctx, level, time);
@@ -716,9 +724,15 @@ window.PowerRescue = window.PowerRescue || {};
 
     _drawLandmarks(ctx, level, time, powerRatio) {
       if (!level.landmarks) return;
+      const sourceOnline = !level.powerSource || level.powerSource.online;
       for (const lm of level.landmarks) {
         const relay = lm.relayId ? level.relays.find((r) => r.id === lm.relayId) : null;
-        const powered = relay ? relay.powered : powerRatio > 0.2;
+        const powered =
+          lm.kind === "power_station" && level.powerSource
+            ? sourceOnline
+            : relay
+            ? sourceOnline && relay.powered
+            : sourceOnline && powerRatio > 0.2;
 
         ctx.save();
         switch (lm.kind) {
@@ -1227,9 +1241,11 @@ window.PowerRescue = window.PowerRescue || {};
     }
 
     _drawConduits(ctx, level, time) {
+      const sourceOnline = !level.powerSource || level.powerSource.online;
       for (const conduit of level.conduits) {
+        const isTrunk = conduit.type === "trunk";
         const relay = level.relays.find((r) => r.id === conduit.relayId);
-        const powered = relay && relay.powered;
+        const powered = isTrunk ? sourceOnline : sourceOnline && relay && relay.powered;
         const pts = conduit.points;
         if (!pts || pts.length < 2) continue;
 
@@ -1239,30 +1255,30 @@ window.PowerRescue = window.PowerRescue || {};
 
         // Outer casing
         ctx.strokeStyle = "#111f32";
-        ctx.lineWidth = 10;
+        ctx.lineWidth = isTrunk ? 12 : 10;
         ctx.beginPath();
         ctx.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
         ctx.stroke();
 
         // Inner core line
-        ctx.strokeStyle = powered ? "#38d9ff" : "#283e5a";
-        ctx.lineWidth = powered ? 4 : 3;
+        ctx.strokeStyle = powered ? (isTrunk ? "#ffbe2e" : "#38d9ff") : "#283e5a";
+        ctx.lineWidth = powered ? (isTrunk ? 5 : 4) : 3;
         if (powered) {
-          ctx.shadowColor = "#38d9ff";
-          ctx.shadowBlur = 12;
+          ctx.shadowColor = isTrunk ? "#ffbe2e" : "#38d9ff";
+          ctx.shadowBlur = isTrunk ? 14 : 12;
         }
         ctx.stroke();
 
         // Traveling pulse dashes when powered, subtle guide dashes when offline
         if (powered) {
-          ctx.strokeStyle = "#fff5b8";
+          ctx.strokeStyle = isTrunk ? "#ffffff" : "#fff5b8";
           ctx.lineWidth = 3;
-          ctx.setLineDash([16, 28]);
-          ctx.lineDashOffset = -time * 130;
+          ctx.setLineDash([16, 26]);
+          ctx.lineDashOffset = -time * (isTrunk ? 155 : 130);
           ctx.stroke();
         } else {
-          ctx.strokeStyle = "rgba(255, 190, 46, 0.42)";
+          ctx.strokeStyle = isTrunk ? "rgba(255, 77, 109, 0.55)" : "rgba(255, 190, 46, 0.42)";
           ctx.lineWidth = 2;
           ctx.setLineDash([8, 14]);
           ctx.lineDashOffset = -time * 28;
@@ -1275,18 +1291,162 @@ window.PowerRescue = window.PowerRescue || {};
         for (const [jx, jy] of pts) {
           ctx.fillStyle = "#102033";
           ctx.beginPath();
-          ctx.arc(jx, jy, 6, 0, Math.PI * 2);
+          ctx.arc(jx, jy, isTrunk ? 7 : 6, 0, Math.PI * 2);
           ctx.fill();
-          ctx.strokeStyle = powered ? "#38ef7d" : "#ffbe2e";
+          ctx.strokeStyle = powered ? (isTrunk ? "#ffbe2e" : "#38ef7d") : "#ff4d6d";
           ctx.lineWidth = 2;
           ctx.stroke();
-          ctx.fillStyle = powered ? "#b8ffdb" : "rgba(255, 190, 46, 0.7)";
+          ctx.fillStyle = powered ? "#ffffff" : "rgba(255, 190, 46, 0.7)";
           ctx.beginPath();
           ctx.arc(jx, jy, 2.2, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
+    }
+
+    _drawPowerSource(ctx, ps, time) {
+      const { x, y, w, h, online, label, voltage } = ps;
+      const cx = x + w * 0.5;
+      const turbineX = x + w * 0.42;
+      const turbineY = y + h * 0.54;
+
+      ctx.save();
+      // Ambient energy aura around the main generator
+      if (online) {
+        const aura = ctx.createRadialGradient(cx, turbineY, 10, cx, turbineY, 110);
+        aura.addColorStop(0, "rgba(255, 200, 70, 0.42)");
+        aura.addColorStop(0.5, "rgba(56, 217, 255, 0.2)");
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, turbineY, 110, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const pulse = 0.2 + Math.sin(time * 5.2) * 0.14;
+        const warnAura = ctx.createRadialGradient(cx, turbineY, 8, cx, turbineY, 72);
+        warnAura.addColorStop(0, `rgba(255, 160, 40, ${pulse})`);
+        warnAura.addColorStop(1, "rgba(255, 160, 40, 0)");
+        ctx.fillStyle = warnAura;
+        ctx.beginPath();
+        ctx.arc(cx, turbineY, 72, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Main heavy generator chassis
+      ctx.fillStyle = "#16263a";
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = online ? "#ffbe2e" : "#ff4d6d";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, w, h);
+
+      // Top hazard stripe header
+      ctx.fillStyle = "#ffbe2e";
+      for (let hx = x + 4; hx < x + w - 10; hx += 16) {
+        ctx.fillRect(hx, y + 4, 8, 5);
+      }
+
+      // Top high-voltage output insulator bushings
+      for (const bx of [x + 18, x + w - 26]) {
+        ctx.fillStyle = "#b9dbf7";
+        ctx.fillRect(bx, y - 16, 8, 16);
+        ctx.fillRect(bx - 4, y - 12, 16, 3);
+        ctx.fillRect(bx - 4, y - 6, 16, 3);
+
+        ctx.shadowColor = online ? "#ffbe2e" : "#ff4d6d";
+        ctx.shadowBlur = online ? 14 : 6;
+        ctx.fillStyle = online ? "#fff5b8" : "#ff4d6d";
+        ctx.beginPath();
+        ctx.arc(bx + 4, y - 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      // High-voltage arc between bushings when source is LIVE
+      if (online) {
+        ctx.strokeStyle = "#fff9db";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(x + 22, y - 18);
+        for (let i = 1; i <= 4; i++) {
+          const ax = x + 22 + ((w - 44) * i) / 5;
+          const ay = y - 18 + Math.sin(time * 32 + i * 2.4) * 6;
+          ctx.lineTo(ax, ay);
+        }
+        ctx.lineTo(x + w - 22, y - 18);
+        ctx.stroke();
+      }
+
+      // Armored circular turbine viewport
+      ctx.fillStyle = "#08121f";
+      ctx.beginPath();
+      ctx.arc(turbineX, turbineY, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = online ? "#38d9ff" : "#4b627d";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Spinning turbine blades
+      const spin = online ? time * 11 : time * 0.45;
+      ctx.save();
+      ctx.translate(turbineX, turbineY);
+      ctx.rotate(spin);
+      ctx.fillStyle = online ? "#38d9ff" : "#6c4842";
+      for (let b = 0; b < 4; b++) {
+        ctx.rotate(Math.PI * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.lineTo(17, -6);
+        ctx.lineTo(18, 2);
+        ctx.lineTo(0, 3);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = online ? "#ffffff" : "#ff8c2b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Physical Main Breaker Lever on right side of console
+      const leverX = x + w - 16;
+      const leverBaseY = y + h * 0.52;
+      ctx.fillStyle = "#0b1523";
+      ctx.fillRect(leverX - 6, leverBaseY - 18, 12, 36);
+      ctx.strokeStyle = online ? "#38ef7d" : "#ff4d6d";
+      ctx.lineWidth = 4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(leverX, leverBaseY);
+      ctx.lineTo(leverX + (online ? 10 : 10), leverBaseY + (online ? -16 : 16));
+      ctx.stroke();
+      ctx.fillStyle = online ? "#38ef7d" : "#ff4d6d";
+      ctx.beginPath();
+      ctx.arc(leverX + 10, leverBaseY + (online ? -16 : 16), 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Output voltage readout strip
+      ctx.font = "800 9px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = online ? "#38ef7d" : "#ff7b93";
+      ctx.fillText(online ? `${voltage} LIVE` : "0 kV · OFF", cx, y + h - 8);
+
+      // Pulsing top callout sign
+      const signText = online ? `${label} LIVE` : "START PLANT!";
+      const signY = y - 34 + (online ? 0 : Math.sin(time * 6) * 3);
+      ctx.font = "800 11px Segoe UI, sans-serif";
+      const tw = ctx.measureText(signText).width + 16;
+      ctx.fillStyle = "rgba(6, 13, 24, 0.88)";
+      ctx.strokeStyle = online ? "#38ef7d" : "#ffbe2e";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(cx - tw * 0.5, signY - 10, tw, 20, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = online ? "#38ef7d" : "#ffbe2e";
+      ctx.textBaseline = "middle";
+      ctx.fillText(signText, cx, signY + 0.5);
+      ctx.restore();
     }
 
     _drawPlatforms(ctx, level, theme) {
@@ -1968,6 +2128,10 @@ window.PowerRescue = window.PowerRescue || {};
       const cam = state.camera;
       const targets = [];
 
+      if (state.level.powerSource && !state.level.powerSource.online) {
+        const ps = state.level.powerSource;
+        targets.push({ x: ps.x + ps.w * 0.5, y: ps.y + ps.h * 0.5, color: "#ffbe2e", label: "PLANT" });
+      }
       for (const r of state.level.relays) {
         if (!r.powered) targets.push({ x: r.x + r.w * 0.5, y: r.y + r.h * 0.5, color: "#38d9ff", label: "RELAY" });
       }

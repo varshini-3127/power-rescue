@@ -47,6 +47,15 @@ window.PowerRescue = window.PowerRescue || {};
     label,
     pulse: 0,
   });
+  const powerSource = (x, y, label = "MAIN GEN", voltage = "138 kV") => ({
+    x,
+    y,
+    w: 84,
+    h: 88,
+    online: false,
+    label,
+    voltage,
+  });
   const drone = (x, y, minX, maxX, speed = 110) => ({
     x,
     y,
@@ -110,7 +119,7 @@ window.PowerRescue = window.PowerRescue || {};
       name: "City Grid",
       singleScreen: true,
       zoneTag: "Single-Screen · Power Station · Conduits · Facilities · Obstacles",
-      subtitle: "Single-screen grid: collect 4 cells, power both substations & rescue all 3 survivors!",
+      subtitle: "1. Start Main Power Station → 2. Collect 4 cells & power substations → 3. Rescue all 3!",
       width: 1280,
       height: 720,
       parTime: 48,
@@ -123,7 +132,8 @@ window.PowerRescue = window.PowerRescue || {};
         fog: "rgba(56, 217, 255, 0.06)",
         ambientDarkness: 0.3,
       },
-      spawn: { x: 96, y: 586 },
+      spawn: { x: 46, y: 586 },
+      powerSource: powerSource(124, 544, "MAIN PLANT", "138 kV"),
       exit: { x: 1192, y: 524, w: 68, h: 108 },
       landmarks: [
         landmark("power_station", 16, 438, 214, 194, null, "POWER STATION"),
@@ -190,8 +200,8 @@ window.PowerRescue = window.PowerRescue || {};
         drone(948, 314, 932, 1072, 88),
       ],
       conduits: [
-        // Power Station → Central Substation r1
-        { relayId: "r1", points: [[198, 575], [250, 575], [250, 650], [631, 650], [631, 632]] },
+        // Main Power Station trunk feeder → Central Substation r1 (lights up when Main Plant starts!)
+        { type: "trunk", relayId: "r1", points: [[208, 575], [252, 575], [252, 650], [631, 650], [631, 632]] },
         // Central Substation r1 → Water Plant
         { relayId: "r1", points: [[602, 594], [435, 594], [435, 434], [154, 434]] },
         // Central Substation r1 → Comms Hub
@@ -225,7 +235,8 @@ window.PowerRescue = window.PowerRescue || {};
         fog: "rgba(56, 217, 255, 0.06)",
         ambientDarkness: 0.36,
       },
-      spawn: { x: 96, y: 540 },
+      spawn: { x: 56, y: 554 },
+      powerSource: powerSource(152, 512, "STATION-1", "138 kV"),
       exit: { x: 2225, y: 492, w: 72, h: 108 },
       landmarks: [
         landmark("power_station", 22, 345, 290, 255, null, "STATION-1"),
@@ -282,6 +293,7 @@ window.PowerRescue = window.PowerRescue || {};
         drone(1400, 540, 1310, 1650, 105),
       ],
       conduits: [
+        { type: "trunk", relayId: "r1", points: [[236, 545], [236, 622], [1589, 622], [1589, 355]] },
         { relayId: "r1", points: [[1589, 355], [1589, 435], [2020, 435], [2020, 548], [2261, 548]] },
       ],
     },
@@ -307,7 +319,8 @@ window.PowerRescue = window.PowerRescue || {};
         fog: "rgba(96, 175, 255, 0.06)",
         ambientDarkness: 0.42,
       },
-      spawn: { x: 92, y: 570 },
+      spawn: { x: 56, y: 594 },
+      powerSource: powerSource(146, 552, "MAIN GEN", "230 kV"),
       exit: { x: 2580, y: 412, w: 72, h: 108 },
       landmarks: [
         landmark("substation", 30, 470, 260, 170, "r1", "WEST YARD"),
@@ -379,6 +392,7 @@ window.PowerRescue = window.PowerRescue || {};
         drone(1820, 305, 1665, 1980, 130),
       ],
       conduits: [
+        { type: "trunk", relayId: "r1", points: [[230, 585], [230, 668], [1324, 668], [1324, 540]] },
         { relayId: "r1", points: [[1324, 540], [1324, 650], [2390, 650], [2390, 475], [2616, 475]] },
         { relayId: "r2", points: [[1944, 360], [1944, 420], [2480, 420], [2480, 465], [2616, 465]] },
       ],
@@ -405,7 +419,8 @@ window.PowerRescue = window.PowerRescue || {};
         fog: "rgba(255, 140, 43, 0.06)",
         ambientDarkness: 0.45,
       },
-      spawn: { x: 96, y: 630 },
+      spawn: { x: 56, y: 654 },
+      powerSource: powerSource(148, 612, "CORE GEN", "230 kV"),
       exit: { x: 2740, y: 272, w: 72, h: 108 },
       landmarks: [
         landmark("power_station", 30, 430, 310, 270, "r1", "TURBINE HALL"),
@@ -481,6 +496,7 @@ window.PowerRescue = window.PowerRescue || {};
         drone(1700, 325, 1490, 1900, 135),
       ],
       conduits: [
+        { type: "trunk", relayId: "r1", points: [[232, 645], [232, 725], [619, 725], [619, 360]] },
         { relayId: "r1", points: [[619, 360], [619, 430], [2530, 430], [2530, 332], [2776, 332]] },
         { relayId: "r2", points: [[1889, 380], [1889, 452], [2560, 452], [2560, 320], [2776, 320]] },
       ],
@@ -507,7 +523,8 @@ window.PowerRescue = window.PowerRescue || {};
         fog: "rgba(56, 239, 125, 0.055)",
         ambientDarkness: 0.46,
       },
-      spawn: { x: 96, y: 670 },
+      spawn: { x: 56, y: 694 },
+      powerSource: powerSource(146, 652, "CENTRAL GEN", "500 kV"),
       exit: { x: 3000, y: 312, w: 74, h: 108 },
       landmarks: [
         landmark("power_station", 30, 460, 290, 280, "r1", "CENTRAL PLANT"),
@@ -593,6 +610,7 @@ window.PowerRescue = window.PowerRescue || {};
         drone(2380, 395, 2200, 2560, 140),
       ],
       conduits: [
+        { type: "trunk", relayId: "r1", points: [[230, 685], [230, 760], [989, 760], [989, 570]] },
         { relayId: "r1", points: [[989, 570], [989, 632], [2850, 632], [2850, 386], [3037, 386]] },
         { relayId: "r2", points: [[1619, 310], [1619, 360], [2870, 360], [2870, 372], [3037, 372]] },
         { relayId: "r3", points: [[2549, 450], [2549, 510], [2885, 510], [2885, 358], [3037, 358]] },

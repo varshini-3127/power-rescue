@@ -210,6 +210,7 @@ window.PowerRescue = window.PowerRescue || {};
       });
 
       if (this.ui.onHudUpdate && (this.mode === "playing" || this.mode === "paused")) {
+        const sourceOnline = !this.level.powerSource || this.level.powerSource.online;
         const poweredRelays = this.level.relays.filter((r) => r.powered).length;
         const totalRelays = this.level.relays.length;
         const rescuedSurvivors = this.level.survivors.filter((s) => s.rescued).length;
@@ -221,6 +222,7 @@ window.PowerRescue = window.PowerRescue || {};
           maxHealth: this.player.maxHealth,
           dashReadyRatio: 1 - this.player.dashCooldown / PR.CONFIG.PLAYER.DASH_COOLDOWN,
           cellsCarried: this.cellsCarried,
+          sourceOnline,
           poweredRelays,
           totalRelays,
           rescuedSurvivors,
@@ -557,11 +559,44 @@ window.PowerRescue = window.PowerRescue || {};
         }
       }
 
-      // 5. Relay Terminals (auto-deposit carried cells on approach)
+      // 4.5. Main Power Station (root electricity source for the entire level)
+      if (this.level.powerSource && !this.level.powerSource.online) {
+        const ps = this.level.powerSource;
+        const psAura = { x: ps.x - 22, y: ps.y - 16, w: ps.w + 44, h: ps.h + 20 };
+        if (rectsOverlap(p, psAura)) {
+          ps.online = true;
+          this.checkpoint = { x: ps.x + ps.w * 0.5 - p.w * 0.5, y: ps.y + ps.h - p.h };
+          this._addScore(pts.POWER_SOURCE, ps.x + ps.w * 0.5, ps.y - 26, `${ps.label} ONLINE +300`, "#ffbe2e");
+          this.sound.playPowerStationOnline();
+          this.hitstopTimer = 0.065;
+          this._addShake(0.28, 7);
+          this.beams.push(new PR.EnergyBeam(ps.x + ps.w * 0.5, ps.y, ps.x + ps.w * 0.5, ps.y - 120, "#ffbe2e", 0.65));
+          this._spawnBurst(ps.x + ps.w * 0.5, ps.y + 30, "#ffbe2e", 28, 320, 70);
+          this._spawnBurst(ps.x + ps.w * 0.5, ps.y + 30, "#38d9ff", 24, 280, 40);
+          this.bannerText = `MAIN POWER STATION ONLINE (${ps.voltage}) — TRUNK FEEDERS ENERGIZED!`;
+          this.bannerTimer = 3.8;
+          this._checkExitUnlock();
+        }
+      }
+
+      // 5. Relay Terminals (auto-deposit carried cells on approach once Main Plant is online)
       for (const r of this.level.relays) {
-        if (r.powered || this.cellsCarried <= 0) continue;
+        if (r.powered) continue;
         const aura = { x: r.x - 24, y: r.y - 16, w: r.w + 48, h: r.h + 24 };
-        if (rectsOverlap(p, aura)) {
+        if (!rectsOverlap(p, aura)) continue;
+
+        if (this.level.powerSource && !this.level.powerSource.online) {
+          if (!r._warnCooldown || this.time > r._warnCooldown) {
+            r._warnCooldown = this.time + 2.0;
+            this.floatingTexts.push(
+              new PR.FloatingText(r.x + r.w * 0.5, r.y - 20, "START MAIN PLANT FIRST!", "#ff7b93", 1.3)
+            );
+          }
+          continue;
+        }
+
+        if (this.cellsCarried <= 0) continue;
+        {
           const needed = r.requiredCells - r.deposited;
           const transfer = Math.min(needed, this.cellsCarried);
           if (transfer > 0) {
@@ -631,9 +666,10 @@ window.PowerRescue = window.PowerRescue || {};
 
     _checkExitUnlock() {
       if (this.exitUnlocked) return;
+      const sourceReady = !this.level.powerSource || this.level.powerSource.online;
       const allRelays = this.level.relays.every((r) => r.powered);
       const allSurvivors = this.level.survivors.every((s) => s.rescued);
-      if (allRelays && allSurvivors) {
+      if (sourceReady && allRelays && allSurvivors) {
         this.exitUnlocked = true;
         this.bannerText = "ALL SYSTEMS ONLINE — REACH THE EXTRACTION GATE!";
         this.bannerTimer = 5.0;

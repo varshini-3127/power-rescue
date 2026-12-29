@@ -36,6 +36,7 @@ window.PowerRescue = window.PowerRescue || {};
       CELL: 100,
       BONUS_ORB: 250,
       SURVIVOR: 400,
+      POWER_SOURCE: 300,
       RELAY: 500,
       DRONE_STOMP: 150,
       HEALTH_BONUS: 200,

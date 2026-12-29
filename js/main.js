@@ -14,6 +14,7 @@
     statusText: document.getElementById("hud-status-text"),
     statusPct: document.getElementById("hud-status-pct"),
     gridFill: document.getElementById("hud-grid-fill"),
+    source: document.getElementById("hud-source"),
     cells: document.getElementById("hud-cells"),
     relays: document.getElementById("hud-relays"),
     rescue: document.getElementById("hud-rescue"),
@@ -97,7 +98,9 @@
     },
 
     onHudUpdate(data) {
-      const pct = Math.round((data.poweredRelays / Math.max(1, data.totalRelays)) * 100);
+      const totalWeight = 1 + data.totalRelays * 2;
+      const activeWeight = (data.sourceOnline ? 1 : 0) + data.poweredRelays * 2;
+      const pct = Math.round((activeWeight / totalWeight) * 100);
       hud.level.textContent = `${data.levelCode} · ${data.levelName.toUpperCase()}`;
 
       // HP shield pips
@@ -123,15 +126,20 @@
       } else if (online) {
         hud.statusText.textContent = "GRID ONLINE";
         hud.statusText.style.color = "#38ef7d";
-      } else if (pct > 0) {
+      } else if (data.sourceOnline && data.poweredRelays > 0) {
         hud.statusText.textContent = "RESTORING";
         hud.statusText.style.color = "#ffbe2e";
+      } else if (data.sourceOnline) {
+        hud.statusText.textContent = "SOURCE LIVE";
+        hud.statusText.style.color = "#38d9ff";
       } else {
         hud.statusText.textContent = "BLACKOUT";
         hud.statusText.style.color = "#ff7b93";
       }
 
       // Counters
+      hud.source.textContent = data.sourceOnline ? "ON" : "OFF";
+      hud.source.className = data.sourceOnline ? "c-green" : "c-red";
       hud.cells.textContent = String(data.cellsCarried);
       hud.relays.textContent = `${data.poweredRelays}/${data.totalRelays}`;
       hud.relays.className = data.poweredRelays === data.totalRelays ? "c-green" : "c-gold";

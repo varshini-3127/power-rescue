@@ -81,6 +81,22 @@ window.PowerRescue = window.PowerRescue || {};
       this.playTone({ type: "triangle", freq: 1320, duration: 0.16, volume: 0.11, delay: 0.12 });
     }
 
+    playPowerStationOnline() {
+      // Deep turbine hum spin-up + bright high-voltage surge chord
+      this.playTone({ type: "sawtooth", freq: 72, endFreq: 216, duration: 0.48, volume: 0.09 });
+      const chord = [196.0, 293.66, 392.0, 493.88, 587.33];
+      chord.forEach((n, idx) => {
+        this.playTone({
+          type: idx === 0 ? "triangle" : "sine",
+          freq: n,
+          endFreq: n * 1.03,
+          duration: 0.38,
+          volume: 0.1,
+          delay: 0.08 + idx * 0.055,
+        });
+      });
+    }
+
     playRelayPower() {
       const notes = [261.63, 329.63, 392.0, 523.25, 659.25];
       notes.forEach((n, idx) => {

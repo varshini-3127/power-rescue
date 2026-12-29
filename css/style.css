@@ -308,6 +308,7 @@ body {
 .c-gold { color: var(--gold); }
 .c-amber { color: var(--amber); }
 .c-green { color: var(--green); }
+.c-red { color: var(--danger); }
 
 /* Right Pod: Score, Timer & Actions */
 .hud-metrics {
