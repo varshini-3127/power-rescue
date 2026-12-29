@@ -135,6 +135,7 @@ window.PowerRescue = window.PowerRescue || {};
       code: "SECTOR 01",
       name: "Grid Link",
       singleScreen: true,
+      winOnPower: true,
       zoneTag: "1 Power Station · 2 Connection Steps · Static Obstacles · 1 Hospital",
       subtitle: "1. Start Power Station → 2. Splice Cable (Step 1) & Power Relay (Step 2) → 3. Energize Hospital!",
       width: 1280,

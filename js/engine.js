@@ -116,6 +116,7 @@ window.PowerRescue = window.PowerRescue || {};
       this.exitUnlocked = false;
       this.bannerText = this.level.subtitle;
       this.bannerTimer = 4.2;
+      this.winDelayTimer = 0;
 
       this.particles.length = 0;
       this.beams.length = 0;
@@ -281,6 +282,13 @@ window.PowerRescue = window.PowerRescue || {};
       if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
       if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.4);
       if (this.bannerTimer > 0) this.bannerTimer = Math.max(0, this.bannerTimer - dt);
+      if (this.winDelayTimer > 0) {
+        this.winDelayTimer = Math.max(0, this.winDelayTimer - dt);
+        if (this.winDelayTimer === 0) {
+          this._completeSector();
+          return;
+        }
+      }
 
       if (this.hitstopTimer > 0) {
         this.hitstopTimer = Math.max(0, this.hitstopTimer - dt);
@@ -1019,6 +1027,16 @@ window.PowerRescue = window.PowerRescue || {};
       const allRelays = this.level.relays.every((r) => r.powered);
       const allJunctions = !this.level.junctions || this.level.junctions.every((j) => j.connected);
       const allSurvivors = this.level.survivors.every((s) => s.rescued);
+
+      if (this.level.winOnPower && grid.sourceOnline && grid.allPathsConnected && grid.allFacilitiesPowered && allRelays && allJunctions) {
+        this.exitUnlocked = true;
+        this.bannerText = "ELECTRICITY RESTORED TO CRITICAL FACILITY — SECTOR COMPLETE!";
+        this.bannerTimer = 3.0;
+        this.sound.playGateOpen();
+        this.winDelayTimer = 0.9;
+        return;
+      }
+
       if (grid.sourceOnline && grid.allPathsConnected && grid.allFacilitiesPowered && allRelays && allJunctions && allSurvivors) {
         this.exitUnlocked = true;
         this.bannerText = "ALL SYSTEMS ONLINE — REACH THE EXTRACTION GATE!";
