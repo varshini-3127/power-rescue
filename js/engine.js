@@ -461,6 +461,19 @@ window.PowerRescue = window.PowerRescue || {};
         }
       }
 
+      if (this.level.blockers) {
+        for (const blk of this.level.blockers) {
+          if (rectsOverlap(p, blk)) {
+            if (p.vx > 0) {
+              p.x = blk.x - p.w;
+            } else if (p.vx < 0) {
+              p.x = blk.x + blk.w;
+            }
+            p.vx = 0;
+          }
+        }
+      }
+
       // Move Y and resolve vertical collisions
       const wasGrounded = p.grounded;
       const prevBottom = p.y + p.h;
@@ -486,6 +499,21 @@ window.PowerRescue = window.PowerRescue || {};
             p.onPlatform = plat;
           } else if (p.vy < 0) {
             p.y = plat.y + plat.h;
+            p.vy = 0;
+          }
+        }
+      }
+
+      if (this.level.blockers) {
+        for (const blk of this.level.blockers) {
+          if (!rectsOverlap(p, blk)) continue;
+          if (p.vy >= 0 && prevBottom <= blk.y + 18) {
+            p.y = blk.y - p.h;
+            p.vy = 0;
+            p.grounded = true;
+            p.onPlatform = blk;
+          } else if (p.vy < 0) {
+            p.y = blk.y + blk.h;
             p.vy = 0;
           }
         }

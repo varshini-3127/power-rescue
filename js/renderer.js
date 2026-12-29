@@ -107,6 +107,11 @@ window.PowerRescue = window.PowerRescue || {};
       // 4. Platforms
       this._drawPlatforms(ctx, level, theme);
 
+      // 4.5. Static Obstacles / Blocked Route Barriers
+      if (level.blockers) {
+        this._drawBlockers(ctx, level.blockers);
+      }
+
       // 5. Jump pads
       this._drawJumpPads(ctx, level, time);
 
@@ -1721,6 +1726,42 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.textAlign = "center";
         ctx.fillStyle = linked ? "#38ef7d" : "#ffbe2e";
         ctx.fillText(labelText, cx, labelY);
+        ctx.restore();
+      }
+    }
+
+    _drawBlockers(ctx, blockers) {
+      for (const b of blockers) {
+        ctx.save();
+        // Heavy insulated concrete/steel barrier
+        ctx.fillStyle = "#192231";
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        ctx.strokeStyle = "#ff4d6d";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+        // Diagonal yellow/black hazard stripes
+        ctx.fillStyle = "#ffbe2e";
+        for (let sy = b.y + 8; sy < b.y + b.h - 10; sy += 16) {
+          ctx.fillRect(b.x + 4, sy, b.w - 8, 6);
+        }
+
+        // Severed cable stub on both sides to show blocked route
+        const midY = b.y + b.h * 0.55;
+        ctx.strokeStyle = "#3a4f66";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 14, midY);
+        ctx.lineTo(b.x, midY);
+        ctx.moveTo(b.x + b.w, midY);
+        ctx.lineTo(b.x + b.w + 14, midY);
+        ctx.stroke();
+
+        // Warning label
+        ctx.font = "800 8.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ff7b93";
+        ctx.fillText(b.label, b.x + b.w * 0.5, b.y - 6);
         ctx.restore();
       }
     }

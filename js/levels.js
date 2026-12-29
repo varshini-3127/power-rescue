@@ -66,6 +66,13 @@ window.PowerRescue = window.PowerRescue || {};
     connected: false,
     label,
   });
+  const blocker = (x, y, w, h, label = "FAULT WALL") => ({
+    x,
+    y,
+    w,
+    h,
+    label,
+  });
   const drone = (x, y, minX, maxX, speed = 110) => ({
     x,
     y,
@@ -208,6 +215,10 @@ window.PowerRescue = window.PowerRescue || {};
         arcStrip(938, 616, 102, 3.4, 1.25, 1.1),
         laserGate(578, 308, 82, 3.0, 1.15, 0.5),
         laserGate(1008, 278, 92, 3.1, 1.15, 1.6),
+      ],
+      blockers: [
+        blocker(412, 544, 34, 88, "FAULT WALL"),
+        blocker(836, 544, 34, 88, "BLOCKED"),
       ],
       drones: [
         drone(685, 572, 570, 800, 96),
