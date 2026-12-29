@@ -131,8 +131,74 @@ body {
 }
 
 .menu-panel {
-  width: min(640px, 92%);
+  width: min(670px, 92%);
   padding: 40px 42px 32px;
+}
+
+.themed-panel {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255, 190, 46, 0.42);
+}
+
+.hazard-stripe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  background: repeating-linear-gradient(
+    -45deg,
+    #ffbe2e,
+    #ffbe2e 12px,
+    #0b1422 12px,
+    #0b1422 24px
+  );
+  opacity: 0.9;
+}
+
+.facility-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: -10px 0 24px;
+}
+
+.tag-chip {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.tag-cyan {
+  color: var(--cyan);
+  border-color: rgba(56, 217, 255, 0.35);
+  background: rgba(56, 217, 255, 0.08);
+}
+
+.tag-gold {
+  color: var(--gold);
+  border-color: rgba(255, 190, 46, 0.38);
+  background: rgba(255, 190, 46, 0.08);
+}
+
+.tag-red {
+  color: #ff7b93;
+  border-color: rgba(255, 77, 109, 0.4);
+  background: rgba(255, 77, 109, 0.1);
+}
+
+.sector-zone {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cyan);
+  margin-bottom: 5px;
+  letter-spacing: 0.03em;
 }
 
 .compact-panel {

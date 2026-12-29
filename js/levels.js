@@ -81,29 +81,59 @@ window.PowerRescue = window.PowerRescue || {};
     state: "idle",
   });
 
+  const landmark = (kind, x, y, w, h, relayId = null, label = "") => ({
+    kind,
+    x,
+    y,
+    w,
+    h,
+    relayId,
+    label,
+  });
+  const streetlamp = (x, groundY, relayId = null) => ({
+    kind: "streetlamp",
+    x,
+    y: groundY - 82,
+    w: 24,
+    h: 82,
+    relayId,
+    label: "",
+  });
+
   PR.LEVEL_TEMPLATES = [
     // =========================================================================
-    // SECTOR 1: SUBSTATION ALPHA (Gentle introduction, crisp flow)
+    // SECTOR 1: SUBSTATION ALPHA (Power Station → Substation → City Hospital)
     // =========================================================================
     {
       id: 1,
       code: "SECTOR 01",
       name: "Substation Alpha",
-      subtitle: "Collect 3 cells, power the relay, rescue 2 technicians.",
+      zoneTag: "Power Station · Substation · City Hospital",
+      subtitle: "Restore Substation Alpha to bring City General Hospital back online.",
       width: 2400,
       height: 720,
       parTime: 55,
       theme: {
-        skyTop: "#06101f",
-        skyMid: "#0d223d",
-        skyBottom: "#142f4f",
+        skyTop: "#050d1c",
+        skyMid: "#0c2038",
+        skyBottom: "#17304c",
         accent: "#38d9ff",
-        secondary: "#ffbe2e",
+        secondary: "#ffb703",
         fog: "rgba(56, 217, 255, 0.06)",
-        ambientDarkness: 0.34,
+        ambientDarkness: 0.36,
       },
       spawn: { x: 96, y: 540 },
       exit: { x: 2225, y: 492, w: 72, h: 108 },
+      landmarks: [
+        landmark("power_station", 22, 345, 290, 255, null, "STATION-1"),
+        landmark("substation", 1345, 195, 280, 160, "r1", "SUBSTATION A"),
+        landmark("hospital", 1875, 340, 295, 260, "r1", "CITY HOSPITAL"),
+        streetlamp(390, 600, "r1"),
+        streetlamp(650, 600, "r1"),
+        streetlamp(1135, 600, "r1"),
+        streetlamp(1650, 600, "r1"),
+        streetlamp(2180, 600, "r1"),
+      ],
       platforms: [
         // Main ground split by a small energized trench
         plat(0, 600, 920, 140),
@@ -154,27 +184,38 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 2: RELAY BRIDGE (Moving spans, dual relays, 3 survivors)
+    // SECTOR 2: RELAY BRIDGE (Water Treatment Plant · Dual Substations · Comms)
     // =========================================================================
     {
       id: 2,
       code: "SECTOR 02",
       name: "Relay Bridge",
-      subtitle: "Cross the moving spans and bring both bridge relays online.",
+      zoneTag: "Water Plant · Dual Substations · Comms Hub",
+      subtitle: "Reconnect both bridge substations to restore Water & Comms facilities.",
       width: 2760,
       height: 760,
       parTime: 75,
       theme: {
-        skyTop: "#080f24",
-        skyMid: "#112447",
-        skyBottom: "#1d3056",
+        skyTop: "#060e20",
+        skyMid: "#0f2242",
+        skyBottom: "#1b3358",
         accent: "#38f5ff",
         secondary: "#ff9a36",
         fog: "rgba(96, 175, 255, 0.06)",
-        ambientDarkness: 0.4,
+        ambientDarkness: 0.42,
       },
       spawn: { x: 92, y: 570 },
       exit: { x: 2580, y: 412, w: 72, h: 108 },
+      landmarks: [
+        landmark("substation", 30, 470, 260, 170, "r1", "WEST YARD"),
+        landmark("water_plant", 985, 315, 295, 225, "r1", "WATER PLANT"),
+        landmark("substation", 1685, 200, 290, 160, "r2", "EAST SUB-B"),
+        landmark("comms_tower", 2465, 220, 240, 300, "r2", "COMMS HUB"),
+        streetlamp(340, 640, "r1"),
+        streetlamp(1340, 540, "r1"),
+        streetlamp(1705, 610, "r2"),
+        streetlamp(2540, 520, "r2"),
+      ],
       platforms: [
         plat(0, 640, 560, 140),
         plat(290, 530, 190, 22, true),
@@ -222,8 +263,8 @@ window.PowerRescue = window.PowerRescue || {};
         survivor(2505, 476, "OMAR"),
       ],
       relays: [
-        relay("r1", 1295, 468, 2, "BR-W"),
-        relay("r2", 1915, 288, 2, "BR-E"),
+        relay("r1", 1295, 468, 2, "WATER"),
+        relay("r2", 1915, 288, 2, "COMMS"),
       ],
       hazards: [
         arcStrip(1010, 524, 130, 3.1, 1.25, 0),
@@ -241,27 +282,39 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 3: FOUNDRY CORE (Vertical climb, booster pads, tight timing)
+    // SECTOR 3: FOUNDRY CORE (Power Plant · Fire Command · Metro Hub)
     // =========================================================================
     {
       id: 3,
       code: "SECTOR 03",
       name: "Foundry Core",
-      subtitle: "Scale the core towers and dodge high-voltage surge gates.",
+      zoneTag: "Generation Plant · Fire Command · Metro Hub",
+      subtitle: "Restart the power station cores to energize Fire & Transit centers.",
       width: 2920,
       height: 820,
       parTime: 90,
       theme: {
-        skyTop: "#130916",
-        skyMid: "#24122b",
-        skyBottom: "#381c2e",
+        skyTop: "#110a16",
+        skyMid: "#22142a",
+        skyBottom: "#351e2c",
         accent: "#ffae36",
         secondary: "#38d9ff",
         fog: "rgba(255, 140, 43, 0.06)",
-        ambientDarkness: 0.44,
+        ambientDarkness: 0.45,
       },
       spawn: { x: 96, y: 630 },
       exit: { x: 2740, y: 272, w: 72, h: 108 },
+      landmarks: [
+        landmark("power_station", 30, 430, 310, 270, "r1", "TURBINE HALL"),
+        landmark("fire_station", 455, 165, 290, 195, "r1", "FIRE COMMAND"),
+        landmark("substation", 1605, 495, 310, 185, "r2", "CORE YARD"),
+        landmark("power_station", 1495, 120, 330, 260, "r2", "CORE PLANT"),
+        landmark("metro_hub", 2605, 180, 285, 200, "r2", "METRO HUB"),
+        streetlamp(375, 700, "r1"),
+        streetlamp(825, 690, "r1"),
+        streetlamp(1960, 680, "r2"),
+        streetlamp(2620, 380, "r2"),
+      ],
       platforms: [
         plat(0, 700, 620, 140),
         plat(340, 585, 180, 22, true),
@@ -310,7 +363,7 @@ window.PowerRescue = window.PowerRescue || {};
         survivor(2650, 336, "JUNE"),
       ],
       relays: [
-        relay("r1", 590, 288, 3, "CORE-1"),
+        relay("r1", 590, 288, 3, "FIRE-1"),
         relay("r2", 1860, 308, 3, "CORE-2"),
       ],
       hazards: [
@@ -331,13 +384,14 @@ window.PowerRescue = window.PowerRescue || {};
     },
 
     // =========================================================================
-    // SECTOR 4: CENTRAL SPIRE (Grand finale: 3 relays, 4 survivors)
+    // SECTOR 4: CENTRAL SPIRE (City Command · Hospital · Water · Comms)
     // =========================================================================
     {
       id: 4,
       code: "SECTOR 04",
       name: "Central Spire",
-      subtitle: "Restore all three spire relays and evacuate the final crew.",
+      zoneTag: "Power Grid · Hospital · Comms · Rescue Hub",
+      subtitle: "Bring all three city substations online to restore critical services!",
       width: 3200,
       height: 860,
       parTime: 110,
@@ -352,6 +406,19 @@ window.PowerRescue = window.PowerRescue || {};
       },
       spawn: { x: 96, y: 670 },
       exit: { x: 3000, y: 312, w: 74, h: 108 },
+      landmarks: [
+        landmark("power_station", 30, 460, 290, 280, "r1", "CENTRAL PLANT"),
+        landmark("substation", 915, 390, 295, 180, "r1", "SUB-WEST"),
+        landmark("comms_tower", 1315, 30, 280, 280, "r2", "CITY COMMS"),
+        landmark("water_plant", 2225, 480, 290, 220, "r3", "PUMP STATION"),
+        landmark("hospital", 2205, 195, 305, 255, "r3", "TRAUMA CTR"),
+        landmark("fire_station", 2915, 210, 255, 210, "r3", "RESCUE HQ"),
+        streetlamp(365, 740, "r1"),
+        streetlamp(1395, 710, "r2"),
+        streetlamp(1730, 710, "r2"),
+        streetlamp(2620, 700, "r3"),
+        streetlamp(2945, 420, "r3"),
+      ],
       platforms: [
         plat(0, 740, 560, 140),
         plat(280, 625, 175, 22, true),
@@ -406,9 +473,9 @@ window.PowerRescue = window.PowerRescue || {};
         survivor(2935, 376, "ALEX"),
       ],
       relays: [
-        relay("r1", 960, 498, 2, "SP-W"),
-        relay("r2", 1590, 238, 2, "SP-C"),
-        relay("r3", 2520, 378, 2, "SP-E"),
+        relay("r1", 960, 498, 2, "SUB-W"),
+        relay("r2", 1590, 238, 2, "COMMS"),
+        relay("r3", 2520, 378, 2, "MED-E"),
       ],
       hazards: [
         arcStrip(1030, 554, 130, 3.0, 1.25, 0.3),

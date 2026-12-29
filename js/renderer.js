@@ -78,6 +78,9 @@ window.PowerRescue = window.PowerRescue || {};
       ctx.save();
       ctx.translate(Math.round(-state.camera.x + shakeX), Math.round(-state.camera.y + shakeY));
 
+      // 2.5. City, Power Station, Substation & Critical Facility landmarks (behind playfield)
+      this._drawLandmarks(ctx, level, time, powerRatio);
+
       // 3. Conduits behind platforms
       this._drawConduits(ctx, level, time);
 
@@ -167,8 +170,42 @@ window.PowerRescue = window.PowerRescue || {};
       this._drawBuildingLayer(ctx, W, H, this.farBuildings, camera.x * 0.12, "#081426", powerRatio * 0.65, time);
       this._drawBuildingLayer(ctx, W, H, this.midBuildings, camera.x * 0.26, "#0b1a31", powerRatio, time);
 
-      // Distant high-voltage transmission towers silhouette
-      ctx.strokeStyle = "rgba(56, 217, 255, 0.1)";
+      // Distant storm lightning glow during low-power blackout
+      if (powerRatio < 1) {
+        const flashPhase = Math.sin(time * 0.7) * Math.sin(time * 3.1) * Math.sin(time * 7.9);
+        if (flashPhase > 0.92) {
+          ctx.fillStyle = `rgba(180, 225, 255, ${(0.09 * (1 - powerRatio)).toFixed(3)})`;
+          ctx.fillRect(0, 0, W, H * 0.65);
+        }
+      }
+
+      // Distant high-voltage transmission towers & cooling tower silhouettes
+      ctx.save();
+      const stationX = 280 - camera.x * 0.16;
+      ctx.fillStyle = "rgba(10, 22, 38, 0.72)";
+      // Pair of far cooling tower silhouettes
+      for (const ox of [0, 88]) {
+        const tx = stationX + ox;
+        ctx.beginPath();
+        ctx.moveTo(tx - 38, H);
+        ctx.quadraticCurveTo(tx - 22, H - 110, tx - 24, H - 185);
+        ctx.lineTo(tx + 24, H - 185);
+        ctx.quadraticCurveTo(tx + 22, H - 110, tx + 38, H);
+        ctx.closePath();
+        ctx.fill();
+        // Faint drifting steam
+        for (let s = 0; s < 3; s++) {
+          const prog = (time * 0.18 + s * 0.33 + ox * 0.01) % 1;
+          ctx.fillStyle = `rgba(195, 222, 245, ${(0.07 * (1 - prog)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(tx + prog * 34, H - 192 - prog * 58, 16 + prog * 26, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(10, 22, 38, 0.72)";
+      }
+      ctx.restore();
+
+      ctx.strokeStyle = powerRatio > 0.5 ? "rgba(56, 217, 255, 0.2)" : "rgba(56, 217, 255, 0.1)";
       ctx.lineWidth = 2;
       const towerSpan = 420;
       const startIdx = Math.floor((camera.x * 0.35 - 200) / towerSpan);
@@ -190,6 +227,487 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.moveTo(tx + 34, baseY - 165);
         ctx.quadraticCurveTo(tx + towerSpan * 0.5, baseY - 115, tx + towerSpan - 34, baseY - 165);
         ctx.stroke();
+      }
+    }
+
+    _drawLandmarks(ctx, level, time, powerRatio) {
+      if (!level.landmarks) return;
+      for (const lm of level.landmarks) {
+        const relay = lm.relayId ? level.relays.find((r) => r.id === lm.relayId) : null;
+        const powered = relay ? relay.powered : powerRatio > 0.2;
+
+        ctx.save();
+        switch (lm.kind) {
+          case "power_station":
+            this._drawPowerStation(ctx, lm, time, powered);
+            break;
+          case "substation":
+            this._drawSubstation(ctx, lm, time, powered);
+            break;
+          case "hospital":
+            this._drawHospital(ctx, lm, time, powered);
+            break;
+          case "water_plant":
+            this._drawWaterPlant(ctx, lm, time, powered);
+            break;
+          case "comms_tower":
+            this._drawCommsTower(ctx, lm, time, powered);
+            break;
+          case "fire_station":
+            this._drawFireStation(ctx, lm, time, powered);
+            break;
+          case "metro_hub":
+            this._drawMetroHub(ctx, lm, time, powered);
+            break;
+          case "streetlamp":
+            this._drawStreetlamp(ctx, lm, time, powered);
+            break;
+        }
+        ctx.restore();
+      }
+    }
+
+    _drawFacilitySign(ctx, x, y, text, color, powered) {
+      ctx.save();
+      ctx.font = "800 10px Segoe UI, sans-serif";
+      const tw = ctx.measureText(text).width + 16;
+      ctx.fillStyle = "rgba(6, 13, 24, 0.82)";
+      ctx.strokeStyle = powered ? color : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(x - tw * 0.5, y - 10, tw, 18, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = powered ? color : "#ffb703";
+      ctx.fillText(text, x, y - 0.5);
+      ctx.restore();
+    }
+
+    _drawPowerStation(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      // Dual cooling towers
+      const towerOffsets = [x + w * 0.22, x + w * 0.54];
+      for (let i = 0; i < towerOffsets.length; i++) {
+        const tx = towerOffsets[i];
+        const tw = w * 0.24;
+        const th = h * 0.88;
+        ctx.fillStyle = "#162436";
+        ctx.beginPath();
+        ctx.moveTo(tx - tw * 0.62, base);
+        ctx.quadraticCurveTo(tx - tw * 0.34, base - th * 0.55, tx - tw * 0.38, base - th);
+        ctx.lineTo(tx + tw * 0.38, base - th);
+        ctx.quadraticCurveTo(tx + tw * 0.34, base - th * 0.55, tx + tw * 0.62, base);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(130, 175, 220, 0.16)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Hazard band near top of cooling tower
+        ctx.fillStyle = powered ? "rgba(56, 217, 255, 0.45)" : "rgba(255, 183, 3, 0.42)";
+        ctx.fillRect(tx - tw * 0.36, base - th + 12, tw * 0.72, 6);
+
+        // Rising steam plumes
+        const plumeCount = powered ? 4 : 2;
+        for (let s = 0; s < plumeCount; s++) {
+          const p = (time * (powered ? 0.32 : 0.18) + s / plumeCount + i * 0.25) % 1;
+          ctx.fillStyle = `rgba(210, 232, 250, ${((powered ? 0.16 : 0.08) * (1 - p)).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(tx + Math.sin(p * 5 + i) * 10 + p * 22, base - th - 10 - p * 46, 12 + p * 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Main turbine hall building
+      const hallW = w * 0.92;
+      const hallH = h * 0.46;
+      const hx = x + w * 0.04;
+      const hy = base - hallH;
+      ctx.fillStyle = "#122133";
+      ctx.fillRect(hx, hy, hallW, hallH);
+      ctx.fillStyle = "#263f5b";
+      ctx.fillRect(hx, hy, hallW, 8);
+
+      // Turbine core glow strip
+      const glowPulse = powered ? 0.65 + Math.sin(time * 6) * 0.2 : 0.22 + (Math.sin(time * 12) > 0 ? 0.18 : 0);
+      ctx.fillStyle = powered
+        ? `rgba(56, 217, 255, ${glowPulse.toFixed(2)})`
+        : `rgba(255, 140, 43, ${glowPulse.toFixed(2)})`;
+      ctx.fillRect(hx + 18, hy + 26, hallW - 36, 18);
+
+      // High-voltage gantry bars on roof
+      ctx.strokeStyle = "rgba(130, 175, 220, 0.28)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hx + hallW - 58, hy - 28, 42, 28);
+
+      // Hazard diagonal base bar
+      ctx.fillStyle = "#ffb703";
+      for (let bx = hx + 8; bx < hx + hallW - 14; bx += 22) {
+        ctx.fillRect(bx, base - 10, 10, 5);
+      }
+
+      if (label) this._drawFacilitySign(ctx, x + w * 0.5, hy - 14, label, "#38d9ff", powered);
+    }
+
+    _drawSubstation(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      // Overhead steel gantry frame
+      ctx.strokeStyle = "rgba(120, 170, 215, 0.35)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x + 14, y + 18, w - 28, h - 18);
+      ctx.beginPath();
+      ctx.moveTo(x + 14, y + 48);
+      ctx.lineTo(x + w - 14, y + 48);
+      ctx.stroke();
+
+      // Insulator bushings hanging from gantry
+      for (let ix = x + 42; ix < x + w - 38; ix += 44) {
+        ctx.fillStyle = powered ? "#7ef4ff" : "#5e7691";
+        ctx.fillRect(ix - 3, y + 18, 6, 20);
+        ctx.fillRect(ix - 7, y + 24, 14, 3);
+        ctx.fillRect(ix - 7, y + 31, 14, 3);
+      }
+
+      // Twin ribbed transformer tanks
+      for (const tx of [x + 34, x + w * 0.52]) {
+        const tw = w * 0.28;
+        const th = h * 0.48;
+        const ty = base - th;
+        ctx.fillStyle = "#16283d";
+        ctx.fillRect(tx, ty, tw, th);
+        ctx.strokeStyle = powered ? "rgba(56, 217, 255, 0.55)" : "rgba(255, 183, 3, 0.3)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(tx, ty, tw, th);
+
+        // Cooling fins
+        ctx.fillStyle = "#223b57";
+        for (let fx = tx + 6; fx < tx + tw - 8; fx += 10) {
+          ctx.fillRect(fx, ty + 10, 4, th - 18);
+        }
+
+        // Ceramic bushings on top
+        ctx.fillStyle = "#b7d6f0";
+        ctx.fillRect(tx + 10, ty - 14, 6, 14);
+        ctx.fillRect(tx + tw - 16, ty - 14, 6, 14);
+
+        // Electric hum glow when energized
+        if (powered) {
+          ctx.strokeStyle = `rgba(130, 240, 255, ${(0.45 + Math.sin(time * 22 + tx) * 0.28).toFixed(2)})`;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(tx + 13, ty - 14);
+          ctx.lineTo(tx + tw * 0.5, ty - 20 + Math.sin(time * 36) * 4);
+          ctx.lineTo(tx + tw - 13, ty - 14);
+          ctx.stroke();
+        }
+      }
+
+      // Low perimeter chain-link yard fence
+      ctx.strokeStyle = "rgba(170, 205, 235, 0.2)";
+      ctx.lineWidth = 1;
+      const fenceTop = base - 34;
+      ctx.strokeRect(x + 4, fenceTop, w - 8, 34);
+      for (let fx = x + 16; fx < x + w - 8; fx += 16) {
+        ctx.beginPath();
+        ctx.moveTo(fx, fenceTop);
+        ctx.lineTo(fx, base);
+        ctx.stroke();
+      }
+
+      if (label) this._drawFacilitySign(ctx, x + w * 0.5, y + 6, label, "#38d9ff", powered);
+    }
+
+    _drawHospital(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      // Clean multi-story medical facade
+      ctx.fillStyle = powered ? "#1c334c" : "#111f31";
+      ctx.fillRect(x, y + 26, w, h - 26);
+      ctx.strokeStyle = powered ? "rgba(255, 255, 255, 0.35)" : "rgba(150, 175, 200, 0.16)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y + 26, w, h - 26);
+
+      // Rooftop mechanical unit + beacon
+      ctx.fillStyle = "#1d314a";
+      ctx.fillRect(x + w * 0.32, y + 6, w * 0.36, 20);
+
+      // Iconic emergency red/white medical cross (flickers dim red during blackout!)
+      const crossX = x + w * 0.5;
+      const crossY = y + 62;
+      const blink = Math.sin(time * 4.5) > 0;
+      ctx.save();
+      ctx.fillStyle = powered ? "#ffffff" : "rgba(255, 255, 255, 0.28)";
+      ctx.beginPath();
+      ctx.arc(crossX, crossY, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.shadowColor = "#ff3b5c";
+      ctx.shadowBlur = powered ? 16 : blink ? 10 : 2;
+      ctx.fillStyle = powered || blink ? "#ff3b5c" : "#6e1b2a";
+      ctx.fillRect(crossX - 6, crossY - 15, 12, 30);
+      ctx.fillRect(crossX - 15, crossY - 6, 30, 12);
+      ctx.restore();
+
+      // Hospital ward windows
+      const cols = Math.max(4, Math.floor((w - 36) / 34));
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < cols; c++) {
+          const wx = x + 22 + c * 34;
+          const wy = y + 104 + r * 32;
+          if (powered) {
+            ctx.fillStyle = (r + c) % 3 === 0 ? "rgba(255, 238, 175, 0.72)" : "rgba(180, 240, 255, 0.62)";
+          } else {
+            // Only sparse emergency backup lights on
+            ctx.fillStyle = (r === 2 && c % 2 === 0) ? "rgba(255, 90, 110, 0.36)" : "rgba(12, 24, 38, 0.65)";
+          }
+          ctx.fillRect(wx, wy, 20, 18);
+        }
+      }
+
+      // Ambulance bay awning at ground level
+      ctx.fillStyle = "#182c44";
+      ctx.fillRect(x + w * 0.26, base - 38, w * 0.48, 38);
+      ctx.fillStyle = powered ? "#38ef7d" : blink ? "#ff3b5c" : "#4f212b";
+      ctx.fillRect(x + w * 0.26, base - 42, w * 0.48, 5);
+
+      if (label) this._drawFacilitySign(ctx, crossX, y - 4, label, "#ff6b85", powered);
+    }
+
+    _drawWaterPlant(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      // Elevated water tower on steel legs
+      const tx = x + w * 0.28;
+      ctx.strokeStyle = "rgba(140, 185, 225, 0.3)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tx - 30, base);
+      ctx.lineTo(tx - 16, y + 72);
+      ctx.moveTo(tx + 30, base);
+      ctx.lineTo(tx + 16, y + 72);
+      ctx.moveTo(tx, base);
+      ctx.lineTo(tx, y + 72);
+      ctx.stroke();
+
+      // Tower tank
+      ctx.fillStyle = "#1b334f";
+      ctx.beginPath();
+      ctx.roundRect(tx - 44, y + 18, 88, 60, 12);
+      ctx.fill();
+      ctx.strokeStyle = powered ? "#38d9ff" : "rgba(120, 165, 205, 0.3)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Water level strip inside tank
+      ctx.fillStyle = powered ? "rgba(56, 217, 255, 0.65)" : "rgba(56, 130, 175, 0.28)";
+      ctx.fillRect(tx - 34, y + 42 + Math.sin(time * 2.5) * 2, 68, 26);
+
+      // Filtration pump building
+      const px = x + w * 0.48;
+      const pw = w * 0.46;
+      const ph = h * 0.48;
+      ctx.fillStyle = "#13263d";
+      ctx.fillRect(px, base - ph, pw, ph);
+      ctx.fillStyle = powered ? "#38d9ff" : "#506880";
+      ctx.fillRect(px + 12, base - ph + 16, pw - 24, 8);
+
+      // Connecting pressurized pipe
+      ctx.strokeStyle = powered ? "#38d9ff" : "#2f4e6b";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(tx + 36, y + 60);
+      ctx.lineTo(px + 18, y + 60);
+      ctx.lineTo(px + 18, base - ph + 10);
+      ctx.stroke();
+
+      if (label) this._drawFacilitySign(ctx, x + w * 0.5, y + 4, label, "#38d9ff", powered);
+    }
+
+    _drawCommsTower(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+      const cx = x + w * 0.5;
+
+      // Server bay base building
+      const bw = w * 0.72;
+      const bh = h * 0.34;
+      ctx.fillStyle = "#112036";
+      ctx.fillRect(cx - bw * 0.5, base - bh, bw, bh);
+      ctx.strokeStyle = powered ? "rgba(56, 217, 255, 0.5)" : "rgba(130, 160, 195, 0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - bw * 0.5, base - bh, bw, bh);
+
+      // Blinking server rack LEDs
+      for (let i = 0; i < 6; i++) {
+        const lx = cx - bw * 0.38 + i * 24;
+        const on = powered && Math.sin(time * 8 + i * 1.9) > -0.2;
+        ctx.fillStyle = on ? "#38ef7d" : "rgba(255, 183, 3, 0.32)";
+        ctx.fillRect(lx, base - bh + 20, 12, 5);
+        ctx.fillRect(lx, base - bh + 32, 12, 5);
+      }
+
+      // Lattice radio tower rising from base
+      const topY = y + 18;
+      ctx.strokeStyle = "rgba(155, 200, 235, 0.35)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 28, base - bh);
+      ctx.lineTo(cx, topY);
+      ctx.lineTo(cx + 28, base - bh);
+      ctx.moveTo(cx - 20, base - bh - 45);
+      ctx.lineTo(cx + 20, base - bh - 45);
+      ctx.moveTo(cx - 12, base - bh - 95);
+      ctx.lineTo(cx + 12, base - bh - 95);
+      ctx.stroke();
+
+      // Signal rings expanding when powered
+      if (powered) {
+        for (let r = 0; r < 3; r++) {
+          const prog = (time * 0.75 + r * 0.33) % 1;
+          ctx.strokeStyle = `rgba(56, 217, 255, ${(0.55 * (1 - prog)).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, topY, 12 + prog * 48, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Top beacon light
+      const beaconOn = powered || Math.sin(time * 4) > 0;
+      ctx.fillStyle = powered ? "#38d9ff" : beaconOn ? "#ff3b5c" : "#5e1a28";
+      ctx.beginPath();
+      ctx.arc(cx, topY, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Satellite dish on roof edge
+      ctx.strokeStyle = powered ? "#bfefff" : "#7088a1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx + bw * 0.28, base - bh - 12, 16, Math.PI * 0.85, Math.PI * 1.85);
+      ctx.stroke();
+
+      if (label) this._drawFacilitySign(ctx, cx, base - bh - 12, label, "#38d9ff", powered);
+    }
+
+    _drawFireStation(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      ctx.fillStyle = powered ? "#262335" : "#181726";
+      ctx.fillRect(x, y + 26, w, h - 26);
+      ctx.strokeStyle = powered ? "rgba(255, 183, 3, 0.5)" : "rgba(180, 120, 120, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x, y + 26, w, h - 26);
+
+      // Emergency stripe band
+      ctx.fillStyle = powered ? "#ff4d6d" : "rgba(255, 77, 109, 0.42)";
+      ctx.fillRect(x, y + 44, w, 10);
+
+      // Dual rescue bay shutter doors
+      const bayW = (w - 48) * 0.46;
+      for (const bx of [x + 18, x + w - 18 - bayW]) {
+        ctx.fillStyle = "#101827";
+        ctx.fillRect(bx, base - 76, bayW, 76);
+        ctx.strokeStyle = "rgba(255, 183, 3, 0.45)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, base - 76, bayW, 76);
+        for (let sy = base - 64; sy < base; sy += 14) {
+          ctx.fillStyle = "rgba(140, 165, 195, 0.14)";
+          ctx.fillRect(bx + 4, sy, bayW - 8, 2);
+        }
+      }
+
+      // Flashing rooftop emergency light bar
+      const leftFlash = Math.sin(time * 9) > 0;
+      ctx.fillStyle = leftFlash ? "#ff3b5c" : "#38d9ff";
+      ctx.fillRect(x + w * 0.5 - 24, y + 18, 20, 8);
+      ctx.fillStyle = leftFlash ? "#38d9ff" : "#ff3b5c";
+      ctx.fillRect(x + w * 0.5 + 4, y + 18, 20, 8);
+
+      if (label) this._drawFacilitySign(ctx, x + w * 0.5, y + 2, label, "#ffbe2e", powered);
+    }
+
+    _drawMetroHub(ctx, lm, time, powered) {
+      const { x, y, w, h, label } = lm;
+      const base = y + h;
+
+      // Arched glass transit canopy
+      ctx.fillStyle = powered ? "rgba(28, 56, 86, 0.85)" : "rgba(15, 29, 46, 0.82)";
+      ctx.beginPath();
+      ctx.moveTo(x, base);
+      ctx.lineTo(x, y + 66);
+      ctx.quadraticCurveTo(x + w * 0.5, y - 6, x + w, y + 66);
+      ctx.lineTo(x + w, base);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = powered ? "rgba(56, 217, 255, 0.55)" : "rgba(140, 175, 210, 0.2)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Glowing route status strip
+      ctx.fillStyle = powered ? "#38ef7d" : "rgba(255, 183, 3, 0.4)";
+      ctx.fillRect(x + 22, y + 76, w - 44, 6);
+
+      // Transit clock circle
+      const cx = x + w * 0.5;
+      const cy = y + 52;
+      ctx.fillStyle = powered ? "#e8f8ff" : "#243b55";
+      ctx.beginPath();
+      ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0a1524";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, cy - 8);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(time * 0.5) * 6, cy + Math.sin(time * 0.5) * 6);
+      ctx.stroke();
+
+      if (label) this._drawFacilitySign(ctx, cx, y + 6, label, "#38ef7d", powered);
+    }
+
+    _drawStreetlamp(ctx, lm, time, powered) {
+      const { x, y, h } = lm;
+      const base = y + h;
+
+      // Pole
+      ctx.strokeStyle = "#344e6b";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x + 6, base);
+      ctx.lineTo(x + 6, y + 6);
+      ctx.lineTo(x + 22, y + 6);
+      ctx.stroke();
+
+      // Bulb housing
+      const flicker = !powered && Math.sin(time * 17 + x) > 0.72;
+      const lit = powered || flicker;
+      ctx.fillStyle = lit ? "#ffe694" : "#3a4f66";
+      ctx.fillRect(x + 17, y + 6, 12, 5);
+
+      // Warm golden street light cone once powered
+      if (lit) {
+        const cone = ctx.createLinearGradient(x + 23, y + 10, x + 23, base);
+        cone.addColorStop(0, powered ? "rgba(255, 224, 130, 0.28)" : "rgba(255, 200, 100, 0.14)");
+        cone.addColorStop(1, "rgba(255, 224, 130, 0)");
+        ctx.fillStyle = cone;
+        ctx.beginPath();
+        ctx.moveTo(x + 16, y + 10);
+        ctx.lineTo(x + 30, y + 10);
+        ctx.lineTo(x + 56, base);
+        ctx.lineTo(x - 10, base);
+        ctx.closePath();
+        ctx.fill();
       }
     }
 
@@ -417,11 +935,31 @@ window.PowerRescue = window.PowerRescue || {};
       ctx.lineWidth = 3;
       ctx.strokeRect(ex.x - 4, ex.y - 8, ex.w + 8, ex.h + 8);
 
+      // Rescue helicopter searchlight sweeping when gate unlocked
+      if (unlocked) {
+        const beamAngle = Math.sin(time * 1.4) * 0.35;
+        ctx.save();
+        ctx.translate(cx, ex.y);
+        ctx.rotate(beamAngle);
+        const searchlight = ctx.createLinearGradient(0, 0, 0, -240);
+        searchlight.addColorStop(0, "rgba(180, 255, 220, 0.28)");
+        searchlight.addColorStop(1, "rgba(56, 239, 125, 0)");
+        ctx.fillStyle = searchlight;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(18, 0);
+        ctx.lineTo(68, -240);
+        ctx.lineTo(-68, -240);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
       // Sign above gate
       ctx.font = "bold 11px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = unlocked ? "#38ef7d" : "#ff8da1";
-      ctx.fillText(unlocked ? "EXTRACT!" : "LOCKED", cx, ex.y - 18);
+      ctx.fillText(unlocked ? "RESCUE HUB OPEN" : "LOCKED", cx, ex.y - 18);
       ctx.restore();
     }
 
@@ -1038,7 +1576,8 @@ window.PowerRescue = window.PowerRescue || {};
       ctx.font = "800 12px Segoe UI, sans-serif";
       ctx.textAlign = "center";
       ctx.fillStyle = state.exitUnlocked ? "#38ef7d" : "#e9f5ff";
-      ctx.fillText(`${level.code} · ${level.name.toUpperCase()}`, W * 0.5, 33);
+      const gridPct = Math.round(powerRatio * 100);
+      ctx.fillText(`${level.code} · GRID ${gridPct}%`, W * 0.5, 33);
 
       // Progress bar
       ctx.fillStyle = "rgba(255, 255, 255, 0.14)";

@@ -60,7 +60,8 @@
           ${cleared ? '<span class="sector-status">CLEARED</span>' : ""}
         </div>
         <div class="sector-name">${lvl.name}</div>
-        <div class="sector-meta">${lvl.relays.length} Relay${lvl.relays.length > 1 ? "s" : ""} · ${lvl.survivors.length} Survivors · ${lvl.cells.length} Cells</div>
+        <div class="sector-zone">${lvl.zoneTag || ""}</div>
+        <div class="sector-meta">${lvl.relays.length} Substation${lvl.relays.length > 1 ? "s" : ""} · ${lvl.survivors.length} Survivors · ${lvl.cells.length} Cells</div>
       `;
       card.addEventListener("click", () => {
         engine.sound.unlock();

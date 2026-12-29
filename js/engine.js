@@ -236,7 +236,8 @@ window.PowerRescue = window.PowerRescue || {};
       this._updateDrones(dt);
 
       const maxCamX = Math.max(0, this.level.width - PR.CONFIG.VIEW_WIDTH);
-      this.camera.x = (Math.sin(this.time * 0.14) * 0.5 + 0.5) * maxCamX * 0.62;
+      // Showcase from power station across the substation to the hospital on the menu screen
+      this.camera.x = (Math.sin(this.time * 0.16) * 0.5 + 0.5) * maxCamX;
       this.camera.y = 0;
     }
 
