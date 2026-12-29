@@ -73,6 +73,27 @@ window.PowerRescue = window.PowerRescue || {};
     h,
     label,
   });
+  const movingArc = (x, y, minX, maxX, speed = 130) => ({
+    x,
+    y,
+    w: 54,
+    h: 18,
+    minX,
+    maxX,
+    speed,
+    dir: 1,
+  });
+  const tempBlocker = (x, y, w, h, period = 4.0, openDur = 1.8, phase = 0, label = "SURGE LOCK") => ({
+    x,
+    y,
+    w,
+    h,
+    period,
+    openDur,
+    phase,
+    label,
+    state: "locked", // open | warn | locked
+  });
   const drone = (x, y, minX, maxX, speed = 110) => ({
     x,
     y,
@@ -274,6 +295,12 @@ window.PowerRescue = window.PowerRescue || {};
       blockers: [
         blocker(430, 536, 36, 96, "FAULT WALL"),
         blocker(810, 536, 36, 96, "BLOCKED"),
+      ],
+      movingArcs: [
+        movingArc(520, 352, 475, 665, 115),
+      ],
+      tempBlockers: [
+        tempBlocker(725, 375, 24, 90, 4.2, 1.9, 0.3, "SURGE LOCK"),
       ],
       drones: [
         drone(620, 572, 500, 760, 115),

@@ -107,9 +107,12 @@ window.PowerRescue = window.PowerRescue || {};
       // 4. Platforms
       this._drawPlatforms(ctx, level, theme);
 
-      // 4.5. Static Obstacles / Blocked Route Barriers
+      // 4.5. Static Obstacles & Temporary Surge-Lock Barriers
       if (level.blockers) {
         this._drawBlockers(ctx, level.blockers);
+      }
+      if (level.tempBlockers) {
+        this._drawTempBlockers(ctx, level.tempBlockers, time);
       }
 
       // 5. Jump pads
@@ -126,8 +129,11 @@ window.PowerRescue = window.PowerRescue || {};
       // 7. Relays
       this._drawRelays(ctx, level, time);
 
-      // 8. Hazards
+      // 8. Hazards & Moving Electrical Arcs
       this._drawHazards(ctx, level, time);
+      if (level.movingArcs) {
+        this._drawMovingArcs(ctx, level.movingArcs, time);
+      }
 
       // 9. Collectibles (Energy Cells & Bonus Orbs)
       this._drawCollectibles(ctx, level, time);
@@ -1780,6 +1786,64 @@ window.PowerRescue = window.PowerRescue || {};
         ctx.textAlign = "center";
         ctx.fillStyle = "#ff7b93";
         ctx.fillText(b.label, b.x + b.w * 0.5, b.y - 6);
+        ctx.restore();
+      }
+    }
+
+    _drawTempBlockers(ctx, tempBlockers, time) {
+      for (const tb of tempBlockers) {
+        ctx.save();
+        const isOpen = tb.state === "open";
+        const isWarn = tb.state === "warn";
+
+        if (isOpen) {
+          ctx.strokeStyle = "rgba(56, 239, 125, 0.35)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 5]);
+          ctx.strokeRect(tb.x, tb.y, tb.w, tb.h);
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = isWarn ? "rgba(255, 190, 46, 0.25)" : "rgba(255, 77, 109, 0.28)";
+          ctx.fillRect(tb.x, tb.y, tb.w, tb.h);
+          ctx.strokeStyle = isWarn && Math.sin(time * 30) > 0 ? "#ffbe2e" : "#ff4d6d";
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(tb.x, tb.y, tb.w, tb.h);
+        }
+
+        ctx.font = "800 8.5px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = isOpen ? "#38ef7d" : isWarn ? "#ffbe2e" : "#ff7b93";
+        ctx.fillText(isOpen ? "OPEN" : tb.label, tb.x + tb.w * 0.5, tb.y - 6);
+        ctx.restore();
+      }
+    }
+
+    _drawMovingArcs(ctx, movingArcs, time) {
+      for (const ma of movingArcs) {
+        ctx.save();
+        const cy = ma.y + ma.h * 0.5;
+        ctx.shadowColor = "#ff4d6d";
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = "rgba(255, 77, 109, 0.28)";
+        ctx.fillRect(ma.x, ma.y, ma.w, ma.h);
+
+        ctx.strokeStyle = "#fff1f5";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(ma.x + 4, cy);
+        for (let i = 1; i <= 4; i++) {
+          const px = ma.x + 4 + ((ma.w - 8) * i) / 5;
+          const py = cy + Math.sin(time * 48 + i * 2.5 + ma.x) * 6;
+          ctx.lineTo(px, py);
+        }
+        ctx.lineTo(ma.x + ma.w - 4, cy);
+        ctx.stroke();
+
+        ctx.fillStyle = "#ffbe2e";
+        ctx.beginPath();
+        ctx.arc(ma.x + 4, cy, 4, 0, Math.PI * 2);
+        ctx.arc(ma.x + ma.w - 4, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
         ctx.restore();
       }
     }

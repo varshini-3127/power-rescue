@@ -300,6 +300,8 @@ window.PowerRescue = window.PowerRescue || {};
       this._updateMovingPlatforms(dt);
       this._updateJumpPads(dt);
       this._updateHazards(dt);
+      this._updateTempBlockers(dt);
+      this._updateMovingArcs(dt);
       this._updateDrones(dt);
       this._updatePlayer(dt);
       this._updateNodeSelection();
@@ -339,6 +341,34 @@ window.PowerRescue = window.PowerRescue || {};
           h.state = "warn";
         } else {
           h.state = "active";
+        }
+      }
+    }
+
+    _updateTempBlockers(dt) {
+      if (!this.level.tempBlockers) return;
+      for (const tb of this.level.tempBlockers) {
+        const t = (this.time + tb.phase) % tb.period;
+        if (t < tb.openDur - 0.45) {
+          tb.state = "open";
+        } else if (t < tb.openDur) {
+          tb.state = "warn";
+        } else {
+          tb.state = "locked";
+        }
+      }
+    }
+
+    _updateMovingArcs(dt) {
+      if (!this.level.movingArcs) return;
+      for (const ma of this.level.movingArcs) {
+        ma.x += ma.dir * ma.speed * dt;
+        if (ma.x <= ma.minX) {
+          ma.x = ma.minX;
+          ma.dir = 1;
+        } else if (ma.x + ma.w >= ma.maxX) {
+          ma.x = ma.maxX - ma.w;
+          ma.dir = -1;
         }
       }
     }
@@ -477,6 +507,17 @@ window.PowerRescue = window.PowerRescue || {};
             } else if (p.vx < 0) {
               p.x = blk.x + blk.w;
             }
+            p.vx = 0;
+          }
+        }
+      }
+
+      if (this.level.tempBlockers) {
+        for (const tb of this.level.tempBlockers) {
+          if (tb.state === "open") continue;
+          if (rectsOverlap(p, tb)) {
+            if (p.vx > 0) p.x = tb.x - p.w;
+            else if (p.vx < 0) p.x = tb.x + tb.w;
             p.vx = 0;
           }
         }
@@ -877,7 +918,7 @@ window.PowerRescue = window.PowerRescue || {};
         }
       }
 
-      // 6. Active Hazards (Arc Dash grants brief pass-through immunity!)
+      // 6. Active Hazards & Moving Electrical Hazards (Arc Dash grants brief pass-through immunity!)
       if (p.invulnTimer <= 0 && p.dashTimer <= 0) {
         for (const h of this.level.hazards) {
           if (h.state !== "active") continue;
@@ -885,6 +926,14 @@ window.PowerRescue = window.PowerRescue || {};
           if (rectsOverlap(p, hitBox)) {
             this._damagePlayer(1, "Overloaded by high-voltage arc.", false);
             break;
+          }
+        }
+        if (this.level.movingArcs && p.invulnTimer <= 0) {
+          for (const ma of this.level.movingArcs) {
+            if (rectsOverlap(p, ma)) {
+              this._damagePlayer(1, "Struck by moving electrical arc.", false);
+              break;
+            }
           }
         }
       }
