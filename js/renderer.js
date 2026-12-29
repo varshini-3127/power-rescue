@@ -837,11 +837,12 @@ window.PowerRescue = window.PowerRescue || {};
     }
 
     _drawFacilitySign(ctx, x, y, text, color, powered) {
+      const fullText = `${text} · ${powered ? "POWERED" : "NO POWER"}`;
       ctx.save();
-      ctx.font = "800 10px Segoe UI, sans-serif";
-      const tw = ctx.measureText(text).width + 16;
-      ctx.fillStyle = "rgba(6, 13, 24, 0.82)";
-      ctx.strokeStyle = powered ? color : "rgba(255, 190, 46, 0.45)";
+      ctx.font = "800 9.5px Segoe UI, sans-serif";
+      const tw = ctx.measureText(fullText).width + 16;
+      ctx.fillStyle = "rgba(6, 13, 24, 0.86)";
+      ctx.strokeStyle = powered ? color : "rgba(255, 77, 109, 0.65)";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(x - tw * 0.5, y - 10, tw, 18, 4);
@@ -850,8 +851,8 @@ window.PowerRescue = window.PowerRescue || {};
 
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = powered ? color : "#ffb703";
-      ctx.fillText(text, x, y - 0.5);
+      ctx.fillStyle = powered ? color : "#ff8da1";
+      ctx.fillText(fullText, x, y - 0.5);
       ctx.restore();
     }
 

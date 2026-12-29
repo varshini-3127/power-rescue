@@ -149,7 +149,7 @@ window.PowerRescue = window.PowerRescue || {};
         landmark("power_station", 16, 438, 214, 194, null, "POWER STATION"),
         landmark("substation", 498, 488, 190, 144, "r1", "SUBSTATION"),
         landmark("water_plant", 44, 236, 216, 184, "r1", "WATER PLANT"),
-        landmark("comms_tower", 476, 158, 218, 232, "r1", "COMMS HUB"),
+        landmark("comms_tower", 476, 158, 218, 232, "r1", "COMMS TOWER"),
         landmark("hospital", 942, 155, 240, 215, "r2", "HOSPITAL"),
         landmark("fire_station", 914, 458, 214, 174, "r2", "EMERGENCY CTR"),
         streetlamp(236, 632, "r1"),
