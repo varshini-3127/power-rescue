@@ -720,6 +720,35 @@ kbd {
   color: var(--gold);
 }
 
+.howto-box {
+  margin-bottom: 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(56, 217, 255, 0.06);
+  border: 1px solid rgba(56, 217, 255, 0.25);
+  text-align: left;
+}
+
+.howto-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  margin-bottom: 6px;
+}
+
+.howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-main);
+}
+
+.howto-steps strong {
+  color: var(--gold);
+}
+
 /* Sector grid */
 .sector-grid {
   display: grid;
